@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { DateField } from "@/components/DateTimeFields";
+import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { Transaction, TransactionType, WorkspaceScope } from "@/lib/types";
@@ -305,29 +307,29 @@ export default function FinancesPage() {
       </section>
 
       {/* Account Balances Row */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex items-center justify-between h-full">
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-px rounded-xl overflow-hidden bg-black/10 dark:bg-white/10">
+        <article className="bg-module-finance-soft rounded-none shadow-none border-0 p-gutter-lg flex items-center justify-between h-full">
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Checking account
             </span>
-            <span className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {formatCurrency(accountBalances.Checking, { minimumFractionDigits: 2 })}
             </span>
           </div>
-          <span className="w-10 h-10 rounded-full bg-module-finance-soft text-on-module-finance-soft inline-flex items-center justify-center">
+          <span className="w-10 h-10 rounded-full bg-white/60 dark:bg-white/10 text-on-module-finance-soft inline-flex items-center justify-center">
             <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
               account_balance
             </span>
           </span>
         </article>
 
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex items-center justify-between h-full">
+        <article className="bg-module-finance-soft rounded-none shadow-none border-0 p-gutter-lg flex items-center justify-between h-full">
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               High-yield savings
             </span>
-            <span className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {formatCurrency(accountBalances["High-yield savings"], { minimumFractionDigits: 2 })}
             </span>
           </div>
@@ -338,12 +340,12 @@ export default function FinancesPage() {
           </span>
         </article>
 
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex items-center justify-between h-full">
+        <article className="bg-module-finance-soft rounded-none shadow-none border-0 p-gutter-lg flex items-center justify-between h-full">
           <div className="flex flex-col gap-1">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Cash &amp; e-wallet
             </span>
-            <span className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {formatCurrency(accountBalances["E-wallet"], { minimumFractionDigits: 2 })}
             </span>
           </div>
@@ -415,7 +417,7 @@ export default function FinancesPage() {
           </div>
         </article>
 
-        <article className="lg:col-span-5 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+        <section className="lg:col-span-5 rounded-xl bg-module-finance-soft/50 dark:bg-module-finance-soft/30 p-gutter-lg flex flex-col gap-gutter-base h-full">
           <header>
             <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               Category breakdown
@@ -474,7 +476,7 @@ export default function FinancesPage() {
               </ul>
             </div>
           )}
-        </article>
+        </section>
       </section>
 
       {/* Transactions Table Card */}
@@ -505,7 +507,7 @@ export default function FinancesPage() {
               <label htmlFor="finances-filter-type" className="sr-only">
                 Filter by type
               </label>
-              <select
+              <Select
                 id="finances-filter-type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
@@ -514,14 +516,14 @@ export default function FinancesPage() {
                 <option value="All">All types</option>
                 <option value="Income">Income</option>
                 <option value="Expense">Expense</option>
-              </select>
+              </Select>
             </div>
 
             <div>
               <label htmlFor="finances-filter-category" className="sr-only">
                 Filter by category
               </label>
-              <select
+              <Select
                 id="finances-filter-category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
@@ -533,14 +535,14 @@ export default function FinancesPage() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
               <label htmlFor="finances-filter-account" className="sr-only">
                 Filter by account
               </label>
-              <select
+              <Select
                 id="finances-filter-account"
                 value={accountFilter}
                 onChange={(e) => setAccountFilter(e.target.value)}
@@ -550,7 +552,7 @@ export default function FinancesPage() {
                 <option value="Checking">Checking</option>
                 <option value="High-yield savings">High-yield savings</option>
                 <option value="E-wallet">E-wallet</option>
-              </select>
+              </Select>
             </div>
 
             <label
@@ -805,16 +807,16 @@ export default function FinancesPage() {
               >
                 Date
               </label>
-              <input
+              <DateField
                 id="tx-date"
-                type="date"
+                
                 value={dateISO}
                 onChange={(e) => {
                   setDateISO(e.target.value);
                   if (formError) setFormError(null);
                 }}
-                className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-              />
+                className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
             </div>
           </div>
 
@@ -826,7 +828,7 @@ export default function FinancesPage() {
               >
                 Type
               </label>
-              <select
+              <Select
                 id="tx-type"
                 value={txType}
                 onChange={(e) => setTxType(e.target.value as TransactionType)}
@@ -834,7 +836,7 @@ export default function FinancesPage() {
               >
                 <option value="Expense">Expense</option>
                 <option value="Income">Income</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -844,7 +846,7 @@ export default function FinancesPage() {
               >
                 Category
               </label>
-              <select
+              <Select
                 id="tx-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -855,7 +857,7 @@ export default function FinancesPage() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -867,7 +869,7 @@ export default function FinancesPage() {
               >
                 Account
               </label>
-              <select
+              <Select
                 id="tx-account"
                 value={account}
                 onChange={(e) => setAccount(e.target.value)}
@@ -876,7 +878,7 @@ export default function FinancesPage() {
                 <option value="Checking">Checking</option>
                 <option value="High-yield savings">High-yield savings</option>
                 <option value="E-wallet">E-wallet</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -886,7 +888,7 @@ export default function FinancesPage() {
               >
                 Scope
               </label>
-              <select
+              <Select
                 id="tx-scope"
                 value={scope}
                 onChange={(e) => setScope(e.target.value as WorkspaceScope)}
@@ -894,7 +896,7 @@ export default function FinancesPage() {
               >
                 <option value="personal">Personal</option>
                 <option value="work">Work</option>
-              </select>
+              </Select>
             </div>
           </div>
 

@@ -4,7 +4,9 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { GabayMascot } from "@/components/GabayMascot";
+import { DateField } from "@/components/DateTimeFields";
 import { InlineHelp } from "@/components/InlineHelp";
+import { Segmented } from "@/components/Segmented";
 import { useGabay } from "@/lib/store";
 import type { DateRange, ModuleKey, WorkspaceScope } from "@/lib/types";
 import {
@@ -28,6 +30,18 @@ const WIDGET_LABELS: Record<string, string> = {
   goals: "Goals progress",
   health: "Health summary",
   spiritual: "Spiritual reflection",
+};
+
+const WIDGET_SPAN: Record<string, string> = {
+  budget: "xl:col-span-5",
+  cashflow: "xl:col-span-7",
+  savings: "xl:col-span-5",
+  tasks: "xl:col-span-7",
+  schedule: "xl:col-span-7",
+  bills: "xl:col-span-5",
+  goals: "xl:col-span-5",
+  health: "xl:col-span-7",
+  spiritual: "md:col-span-2 xl:col-span-12",
 };
 
 const WIDGET_MODULE_MAP: Record<string, ModuleKey> = {
@@ -249,10 +263,10 @@ export default function DashboardPage() {
     switch (id) {
       case "budget":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <section className="flex flex-col gap-gutter-base h-full rounded-xl bg-module-finance-soft/50 dark:bg-module-finance-soft/30 p-gutter-lg">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-finance-soft text-on-module-finance-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-finance text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     pie_chart
                   </span>
@@ -381,7 +395,7 @@ export default function DashboardPage() {
                 View budget
               </Link>
             </footer>
-          </article>
+          </section>
         );
 
       case "cashflow":
@@ -389,7 +403,7 @@ export default function DashboardPage() {
           <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-finance-soft text-on-module-finance-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-finance text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     bar_chart
                   </span>
@@ -458,10 +472,10 @@ export default function DashboardPage() {
 
       case "savings":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <article className="bg-module-finance-soft text-on-module-finance-soft rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-base h-full">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-finance-soft text-on-module-finance-soft inline-flex items-center justify-center">
+                <span className="w-8 h-8 rounded-md bg-white/60 dark:bg-white/10 text-on-module-finance-soft inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     savings
                   </span>
@@ -502,7 +516,7 @@ export default function DashboardPage() {
                         {formatCurrency(goal.saved)} / {formatCurrency(goal.target)}
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-white/60 dark:bg-white/10 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-module-finance transition-[width] duration-300 ease-out motion-reduce:transition-none"
                         style={{ width: `${pct}%` }}
@@ -517,10 +531,10 @@ export default function DashboardPage() {
 
       case "tasks":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <section className="flex flex-col gap-gutter-base h-full rounded-xl bg-module-tasks-soft/50 dark:bg-module-tasks-soft/30 p-gutter-lg">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-tasks-soft text-on-module-tasks-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-tasks text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     check_circle
                   </span>
@@ -547,7 +561,7 @@ export default function DashboardPage() {
                 No {scope} tasks queued right now.
               </p>
             ) : (
-              <ul className="flex flex-col gap-gutter-sm">
+              <ul className="flex flex-col">
                 {scopedTasks.slice(0, 4).map((task) => {
                   const isDone = task.status === "Done";
                   const badgeClass = isDone
@@ -560,7 +574,7 @@ export default function DashboardPage() {
                   return (
                     <li
                       key={task.id}
-                      className="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container transition-colors duration-150 ease-out"
+                      className="flex items-center justify-between gap-gutter-sm py-gutter-sm border-b last:border-b-0 border-light-outline-variant dark:border-dark-outline-variant"
                     >
                       <label className="flex items-center gap-gutter-md cursor-pointer flex-1 min-w-0">
                         <input
@@ -593,15 +607,15 @@ export default function DashboardPage() {
                 })}
               </ul>
             )}
-          </article>
+          </section>
         );
 
       case "schedule":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <section className="flex flex-col gap-gutter-base h-full rounded-xl bg-module-planner-soft/50 dark:bg-module-planner-soft/30 p-gutter-lg">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-planner-soft text-on-module-planner-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-planner text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     calendar_today
                   </span>
@@ -628,7 +642,7 @@ export default function DashboardPage() {
                 No {scope} schedule blocks today.
               </p>
             ) : (
-              <div className="flex flex-col gap-gutter-sm">
+              <div className="flex flex-col">
                 {scopedSchedule.map((item) => {
                   const darkAccent =
                     item.accentClass.includes("module-planner")
@@ -645,7 +659,7 @@ export default function DashboardPage() {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center gap-gutter-md p-gutter-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container"
+                      className="flex items-center gap-gutter-md py-gutter-sm border-b last:border-b-0 border-light-outline-variant dark:border-dark-outline-variant"
                     >
                       <span
                         className={cn(
@@ -669,15 +683,15 @@ export default function DashboardPage() {
                 })}
               </div>
             )}
-          </article>
+          </section>
         );
 
       case "bills":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <section className="flex flex-col gap-gutter-base h-full rounded-xl bg-module-finance-soft/50 dark:bg-module-finance-soft/30 p-gutter-lg">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-finance-soft text-on-module-finance-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-finance text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     receipt_long
                   </span>
@@ -743,15 +757,15 @@ export default function DashboardPage() {
                 ))}
               </div>
             )}
-          </article>
+          </section>
         );
 
       case "goals":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <section className="flex flex-col gap-gutter-base h-full rounded-xl bg-module-tasks-soft/50 dark:bg-module-tasks-soft/30 p-gutter-lg">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-tasks-soft text-on-module-tasks-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-tasks text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     flag
                   </span>
@@ -810,15 +824,15 @@ export default function DashboardPage() {
                 })}
               </div>
             )}
-          </article>
+          </section>
         );
 
       case "health":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <section className="flex flex-col gap-gutter-base h-full rounded-xl bg-module-health-soft/50 dark:bg-module-health-soft/30 p-gutter-lg">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-health-soft text-on-module-health-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-health text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     favorite
                   </span>
@@ -843,8 +857,8 @@ export default function DashboardPage() {
               </Link>
             </header>
 
-            <div className="grid grid-cols-3 gap-gutter-sm">
-              <div className="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs">
+            <div className="grid grid-cols-3 divide-x divide-light-outline-variant dark:divide-dark-outline-variant">
+              <div className="px-gutter-md first:pl-0 flex flex-col gap-gutter-xs">
                 <span className="material-symbols-outlined text-title-md text-module-health dark:text-on-module-health-soft" aria-hidden="true">
                   bedtime
                 </span>
@@ -856,7 +870,7 @@ export default function DashboardPage() {
                 </span>
               </div>
 
-              <div className="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs">
+              <div className="px-gutter-md first:pl-0 flex flex-col gap-gutter-xs">
                 <span className="material-symbols-outlined text-title-md text-module-health dark:text-on-module-health-soft" aria-hidden="true">
                   water_drop
                 </span>
@@ -868,7 +882,7 @@ export default function DashboardPage() {
                 </span>
               </div>
 
-              <div className="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-gutter-xs">
+              <div className="px-gutter-md first:pl-0 flex flex-col gap-gutter-xs">
                 <span className="material-symbols-outlined text-title-md text-module-health dark:text-on-module-health-soft" aria-hidden="true">
                   sentiment_satisfied
                 </span>
@@ -893,15 +907,15 @@ export default function DashboardPage() {
                 +1 glass
               </button>
             </footer>
-          </article>
+          </section>
         );
 
       case "spiritual":
         return (
-          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+          <section className="flex flex-col gap-gutter-base h-full rounded-xl bg-module-spiritual-soft/50 dark:bg-module-spiritual-soft/30 p-gutter-lg">
             <header className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">
-                <span className="w-8 h-8 rounded-md bg-module-spiritual-soft text-on-module-spiritual-soft inline-flex items-center justify-center">
+                <span className="w-9 h-9 rounded-lg bg-module-spiritual text-white inline-flex items-center justify-center">
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     auto_awesome
                   </span>
@@ -946,7 +960,7 @@ export default function DashboardPage() {
                 Open journal
               </Link>
             </footer>
-          </article>
+          </section>
         );
 
       default:
@@ -954,154 +968,112 @@ export default function DashboardPage() {
     }
   };
 
+  const formatWindowDate = (iso: string) =>
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  const windowLabel =
+    activeWindow.from === activeWindow.to
+      ? formatWindowDate(activeWindow.from)
+      : `${formatWindowDate(activeWindow.from)} – ${formatWindowDate(activeWindow.to)}`;
+
   const nextSchedule = scopedSchedule[0];
   const nextPendingTask = scopedTasks.find((t) => t.status !== "Done");
 
   return (
     <AppShell>
       {/* Greeting Header & Controls */}
-      <section className="flex flex-col xl:flex-row xl:items-center justify-between gap-gutter-base">
+      <section className="flex flex-col gap-gutter-base">
         <div className="flex items-center gap-gutter-md">
           <GabayMascot mood="idle" size="md" interactive />
           <div className="flex flex-col gap-gutter-xs">
-            <div className="flex flex-wrap items-center gap-gutter-md">
-              <h1 className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-                Good afternoon, {firstName}
-              </h1>
-              <span className="px-gutter-md py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md">
-                Thu, Dec 10, 2026
-              </span>
-            </div>
+            <h1 className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+              Good afternoon, {firstName}
+            </h1>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Here is your <span className="font-medium capitalize">{scope}</span> overview for the selected{" "}
-              <span className="font-medium lowercase">{dateRange}</span> window.
+              Thursday, December 10, 2026
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col items-start xl:items-end gap-gutter-sm">
-          <div className="flex flex-wrap items-center gap-gutter-md">
-            {/* Personal / Work Toggle + InlineHelp */}
-            <div className="inline-flex items-center gap-gutter-xs">
-              <div
-                role="group"
-                aria-label="Workspace scope"
-                className="inline-flex items-center p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
-              >
-                {(["personal", "work"] as WorkspaceScope[]).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={scope === s}
-                    onClick={() => setScope(s)}
-                    className={cn(
-                      "px-gutter-md py-gutter-xs rounded-full font-label text-label-md capitalize transition-all duration-150 ease-out active:scale-[0.98]",
-                      scope === s
-                        ? "bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm"
-                        : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                    )}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-              <InlineHelp
-                label="About Personal and Work scope"
-                text="Switching between Personal and Work filters your tasks, schedule, budgets, transactions, bills, and goals. Household-wide widgets (Savings, Health, and Spiritual) stay visible and are marked Global."
-              />
-            </div>
-
-            {/* Date Range Filter */}
-            <div role="group" aria-label="Date range" className="inline-flex flex-wrap items-center gap-gutter-xs">
-              {DATE_RANGES.map((range) => {
-                const active = dateRange === range;
-                return (
-                  <button
-                    key={range}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setDateRange(range)}
-                    className={cn(
-                      "inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border font-label text-label-md transition-all duration-150 ease-out active:scale-[0.98]",
-                      active
-                        ? "bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container"
-                        : "bg-light-surface-container-lowest dark:bg-dark-surface-container border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high"
-                    )}
-                  >
-                    {range === "Custom" && (
-                      <span className="material-symbols-outlined text-body-md" aria-hidden="true">
-                        date_range
-                      </span>
-                    )}
-                    <span>{range}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Edit Widgets Button */}
-            <button
-              type="button"
-              onClick={() => setEditingWidgets((e) => !e)}
-              className={cn(
-                "inline-flex items-center gap-gutter-sm px-gutter-base py-gutter-sm rounded-DEFAULT border transition-all duration-150 ease-out active:scale-[0.98]",
-                editingWidgets
-                  ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent"
-                  : "bg-light-surface-container-lowest dark:bg-dark-surface-container border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high"
-              )}
-            >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                {editingWidgets ? "check" : "tune"}
-              </span>
-              <span className="font-label text-label-lg">
-                {editingWidgets ? "Done editing" : "Edit widgets"}
-              </span>
-            </button>
+        <div className="flex flex-wrap items-center gap-x-gutter-lg gap-y-gutter-sm pt-gutter-base border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div className="inline-flex items-center gap-gutter-sm">
+            <Segmented label="Workspace scope" value={scope} onChange={setScope} options={["personal", "work"] as WorkspaceScope[]} capitalize />
+            <InlineHelp
+              align="left"
+              label="About Personal and Work scope"
+              text="Switching between Personal and Work filters your tasks, schedule, budgets, transactions, bills, and goals. Household-wide widgets (Savings, Health, and Spiritual) stay visible and are marked Global."
+            />
           </div>
 
-          {/* Custom Date Range Picker */}
-          {dateRange === "Custom" && (
-            <div className="flex flex-col items-start xl:items-end gap-gutter-xs">
-              <div className="flex flex-wrap items-center gap-gutter-sm p-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-                <div className="flex items-center gap-gutter-xs">
-                  <label
-                    htmlFor="dashboard-custom-from"
-                    className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                  >
-                    From
-                  </label>
-                  <input
-                    id="dashboard-custom-from"
-                    type="date"
-                    value={customFromISO}
-                    onChange={(e) => setCustomFromISO(e.target.value)}
-                    className="px-2 py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-                  />
-                </div>
-                <div className="flex items-center gap-gutter-xs">
-                  <label
-                    htmlFor="dashboard-custom-to"
-                    className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                  >
-                    To
-                  </label>
-                  <input
-                    id="dashboard-custom-to"
-                    type="date"
-                    value={customToISO}
-                    onChange={(e) => setCustomToISO(e.target.value)}
-                    className="px-2 py-1 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-                  />
-                </div>
-              </div>
-              {customRangeError && (
-                <p role="alert" className="font-body text-body-sm text-danger dark:text-dark-error">
-                  {customRangeError}
-                </p>
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-x-gutter-sm gap-y-gutter-xs max-w-full">
+            <Segmented label="Date range" value={dateRange} onChange={setDateRange} options={DATE_RANGES.map((r) => (r === "Custom" ? { value: r, icon: "date_range" } : r))} />
+            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">
+              {windowLabel}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setEditingWidgets((e) => !e)}
+            className={cn(
+              "ml-auto inline-flex items-center gap-gutter-sm h-9 px-gutter-md rounded-lg border font-label text-label-md",
+              editingWidgets
+                ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-transparent"
+                : "bg-light-surface-container-lowest dark:bg-dark-surface-container border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high"
+            )}
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              {editingWidgets ? "check" : "tune"}
+            </span>
+            {editingWidgets ? "Done editing" : "Edit widgets"}
+          </button>
         </div>
+
+        {dateRange === "Custom" && (
+          <div className="flex flex-col items-start gap-gutter-xs">
+            <div className="flex flex-wrap items-center gap-gutter-md">
+              <div className="flex items-center gap-gutter-xs">
+                <label
+                  htmlFor="dashboard-custom-from"
+                  className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  From
+                </label>
+                <DateField
+                  id="dashboard-custom-from"
+                  
+                  value={customFromISO}
+                  onChange={(e) => setCustomFromISO(e.target.value)}
+                  className="h-9 px-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface"
+                required />
+              </div>
+              <div className="flex items-center gap-gutter-xs">
+                <label
+                  htmlFor="dashboard-custom-to"
+                  className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  To
+                </label>
+                <DateField
+                  id="dashboard-custom-to"
+                  
+                  value={customToISO}
+                  onChange={(e) => setCustomToISO(e.target.value)}
+                  className="h-9 px-gutter-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface"
+                required />
+              </div>
+            </div>
+            {customRangeError && (
+              <p role="alert" className="font-body text-body-sm text-danger dark:text-dark-error">
+                {customRangeError}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Edit Widgets Customizer Drawer */}
@@ -1176,13 +1148,10 @@ export default function DashboardPage() {
 
       {/* Tier 1: Hero Band (Primary Financial & Daily Pulse + Today's Focus) */}
       <section aria-label="Daily pulse overview" className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-        <article className="lg:col-span-8 bg-gradient-to-br from-light-primary-container/50 via-light-surface-container-lowest to-light-surface-container-lowest dark:from-dark-primary-container/35 dark:via-dark-surface-container-low dark:to-dark-surface-container-low border border-light-primary/30 dark:border-dark-primary/30 rounded-xl p-gutter-xl shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-lg">
+        <article className="lg:col-span-8 bg-light-primary dark:bg-dark-primary-container text-white rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-lg">
           <div className="flex flex-wrap items-start justify-between gap-gutter-md">
             <div className="flex flex-col gap-1">
-              <span className="font-label text-label-md uppercase tracking-wider text-light-primary dark:text-dark-primary">
-                {scope} pulse · {dateRange}
-              </span>
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              <h2 className="font-headline text-headline-md text-white">
                 {enabledModules.finance
                   ? "Financial & budget snapshot"
                   : "Daily activity snapshot"}
@@ -1194,7 +1163,7 @@ export default function DashboardPage() {
                 <>
                   <Link
                     href="/finances"
-                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-90 transition-all duration-150 ease-out active:scale-[0.98]"
+                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-DEFAULT bg-white text-light-primary font-label text-label-md hover:bg-white/90 transition-all duration-150 ease-out active:scale-[0.98]"
                   >
                     <span className="material-symbols-outlined text-body-md" aria-hidden="true">
                       add
@@ -1203,7 +1172,7 @@ export default function DashboardPage() {
                   </Link>
                   <Link
                     href="/budget"
-                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-all duration-150 ease-out active:scale-[0.98]"
+                    className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-DEFAULT bg-white/10 border border-white/25 font-label text-label-md text-white hover:bg-white/20 transition-all duration-150 ease-out active:scale-[0.98]"
                   >
                     Budget
                   </Link>
@@ -1212,7 +1181,7 @@ export default function DashboardPage() {
               {enabledModules.tasks && (
                 <Link
                   href="/tasks"
-                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-all duration-150 ease-out active:scale-[0.98]"
+                  className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-DEFAULT bg-white/10 border border-white/25 font-label text-label-md text-white hover:bg-white/20 transition-all duration-150 ease-out active:scale-[0.98]"
                 >
                   Tasks
                 </Link>
@@ -1222,70 +1191,70 @@ export default function DashboardPage() {
 
           {enabledModules.finance ? (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-base">
-                <div className="p-gutter-md rounded-lg bg-light-surface-container-lowest/85 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="grid grid-cols-1 sm:grid-cols-3 sm:divide-x divide-white/20 gap-y-gutter-base">
+                <div className="sm:pr-gutter-lg flex flex-col gap-1">
+                  <span className="font-label text-label-md text-white/75">
                     Budget remaining
                   </span>
                   <span
                     className={cn(
-                      "font-mono text-headline-lg tabular-nums",
+                      "font-title text-headline-lg tabular-nums",
                       remainingBudget < 0
-                        ? "text-danger dark:text-dark-error"
-                        : "text-light-on-surface dark:text-dark-on-surface"
+                        ? "text-red-200"
+                        : "text-white"
                     )}
                   >
                     {formatCurrency(remainingBudget)}
                   </span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                  <span className="font-body text-body-sm text-white/75 tabular-nums">
                     {formatCurrency(totalSpent)} of {formatCurrency(totalBudget)}
                   </span>
                 </div>
 
-                <div className="p-gutter-md rounded-lg bg-light-surface-container-lowest/85 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="sm:px-gutter-lg flex flex-col gap-1">
+                  <span className="font-label text-label-md text-white/75">
                     Net cashflow
                   </span>
                   <span
                     className={cn(
-                      "font-mono text-headline-lg tabular-nums",
+                      "font-title text-headline-lg tabular-nums",
                       cashflowTotals.net >= 0
-                        ? "text-module-finance dark:text-on-module-finance-soft"
-                        : "text-danger dark:text-dark-error"
+                        ? "text-emerald-200"
+                        : "text-red-200"
                     )}
                   >
                     {formatCurrency(cashflowTotals.net, { showPlus: true })}
                   </span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                  <span className="font-body text-body-sm text-white/75 tabular-nums">
                     {scopedTransactions.length} {scope} entries
                   </span>
                 </div>
 
-                <div className="p-gutter-md rounded-lg bg-light-surface-container-lowest/85 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="sm:pl-gutter-lg flex flex-col gap-1">
+                  <span className="font-label text-label-md text-white/75">
                     Unpaid bills
                   </span>
-                  <span className="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                  <span className="font-title text-headline-lg text-white tabular-nums">
                     {formatCurrency(unpaidBillsTotal)}
                   </span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <span className="font-body text-body-sm text-white/75">
                     {scopedBills.filter((b) => b.status !== "Paid").length} pending in {dateRange.toLowerCase()}
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col gap-gutter-xs">
-                <div className="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <div className="flex items-center justify-between font-label text-label-sm text-white/75">
                   <span>{scope === "work" ? "Work" : "Personal"} budget utilization</span>
-                  <span className="font-mono tabular-nums">{spentPct}%</span>
+                  <span className="tabular-nums">{spentPct}%</span>
                 </div>
-                <div className="w-full h-2.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+                <div className="w-full h-2.5 rounded-full bg-white/20 overflow-hidden">
                   <div
                     className={cn(
                       "h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none",
                       remainingBudget < 0
-                        ? "bg-danger"
-                        : "bg-light-primary dark:bg-dark-primary"
+                        ? "bg-red-300"
+                        : "bg-white"
                     )}
                     style={{ width: `${spentPct}%` }}
                   />
@@ -1294,19 +1263,19 @@ export default function DashboardPage() {
             </>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-base">
-              <div className="p-gutter-md rounded-lg bg-light-surface-container-lowest/85 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-white/75">
                   Tasks progress
                 </span>
-                <span className="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                <span className="font-title text-headline-lg text-white tabular-nums">
                   {completedTasksCount} / {scopedTasks.length}
                 </span>
               </div>
-              <div className="p-gutter-md rounded-lg bg-light-surface-container-lowest/85 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-white/75">
                   Active goals
                 </span>
-                <span className="font-mono text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                <span className="font-title text-headline-lg text-white tabular-nums">
                   {scopedGoals.length}
                 </span>
               </div>
@@ -1315,10 +1284,10 @@ export default function DashboardPage() {
         </article>
 
         {/* Today's Focus Card */}
-        <article className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base">
+        <section className="lg:col-span-4 flex flex-col justify-between gap-gutter-base rounded-xl bg-accent-soft/50 dark:bg-accent-soft/30 p-gutter-lg">
           <header className="flex items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm">
-              <span className="w-8 h-8 rounded-md bg-accent-soft text-on-accent-soft inline-flex items-center justify-center">
+              <span className="w-9 h-9 rounded-lg bg-accent text-white inline-flex items-center justify-center">
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   bolt
                 </span>
@@ -1396,7 +1365,7 @@ export default function DashboardPage() {
               </button>
             </footer>
           )}
-        </article>
+        </section>
       </section>
 
       {/* Tier 2: Summary Grid */}
@@ -1416,7 +1385,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           visibleWidgets.map((wId) => (
-            <div key={wId} className="xl:col-span-4 h-full">
+            <div key={wId} className={cn("h-full", WIDGET_SPAN[wId] ?? "xl:col-span-4")}>
               {renderWidget(wId)}
             </div>
           ))

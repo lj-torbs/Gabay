@@ -716,6 +716,14 @@ export const DEFAULT_STATE: GabayState = {
       name: "Maya Santos",
       initials: "MS",
       email: "maya.santos@gabay.app",
+      photo: "",
+      phone: "",
+      birthday: "",
+      street: "",
+      city: "",
+      region: "",
+      postalCode: "",
+      country: "",
     },
     collapsedSidebarGroups: [],
   },
@@ -1289,6 +1297,14 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
         computeInitials(asString(rawProfile.name, DEFAULT_STATE.settings.profile.name))
       ),
       email: asString(rawProfile.email, DEFAULT_STATE.settings.profile.email),
+      photo: asString(rawProfile.photo, ""),
+      phone: asString(rawProfile.phone, ""),
+      birthday: asString(rawProfile.birthday, ""),
+      street: asString(rawProfile.street, ""),
+      city: asString(rawProfile.city, ""),
+      region: asString(rawProfile.region, ""),
+      postalCode: asString(rawProfile.postalCode, ""),
+      country: asString(rawProfile.country, ""),
     },
     collapsedSidebarGroups: Array.isArray(rawSettings.collapsedSidebarGroups)
       ? rawSettings.collapsedSidebarGroups.filter(
@@ -2693,6 +2709,7 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
           settings: {
             ...prev.settings,
             profile: {
+              ...prev.settings.profile,
               name: displayName,
               initials: computeInitials(displayName),
               email: cleanEmail,

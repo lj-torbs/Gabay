@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandPalette } from "@/components/CommandPalette";
+import { Avatar } from "@/components/Avatar";
 import { GabayMascot } from "@/components/GabayMascot";
 import {
   getModuleKeyForPath,
@@ -187,7 +188,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     state.settings.profile.name.trim().split(/\s+/)[0] || "Maya";
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-[#F0FDF9] via-light-background to-[#FFFBEB] dark:from-[#0C1413] dark:via-dark-background dark:to-[#12161A]">
+    <div className="min-h-screen flex bg-light-background dark:bg-dark-background">
       {/* Left Sidebar (Desktop >= 1024px) */}
       <aside className="hidden lg:flex flex-col shrink-0 w-60 sticky top-0 h-screen overflow-hidden bg-white/85 dark:bg-dark-surface-container-low/90 backdrop-blur-md border-r border-light-outline-variant/80 dark:border-dark-outline-variant shadow-[4px_0_24px_-12px_rgba(15,118,110,0.12)]">
         <div className="h-16 shrink-0 px-gutter-lg flex items-center border-b border-light-outline-variant/80 dark:border-dark-outline-variant">
@@ -261,7 +262,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                           className={cn(
                             "flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-xl transition-all duration-200 ease-out active:scale-[0.98]",
                             isActive
-                              ? "bg-gradient-to-b from-[#14B8A6] to-[#0F766E] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_14px_-4px_rgba(15,118,110,0.4)]"
+                              ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
                               : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface hover:translate-x-0.5"
                           )}
                         >
@@ -293,7 +294,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               className={cn(
                 "flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-xl transition-all duration-200 ease-out active:scale-[0.98]",
                 pathname === "/settings"
-                  ? "bg-gradient-to-b from-[#14B8A6] to-[#0F766E] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_14px_-4px_rgba(15,118,110,0.4)]"
+                  ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
                   : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface hover:translate-x-0.5"
               )}
             >
@@ -465,9 +466,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                 }}
                 className="inline-flex items-center gap-gutter-sm pl-1 pr-gutter-md py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-all duration-150 ease-out active:scale-[0.98]"
               >
-                <span className="w-8 h-8 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md inline-flex items-center justify-center">
-                  {state.settings.profile.initials}
-                </span>
+                <Avatar
+                  photo={state.settings.profile.photo}
+                  initials={state.settings.profile.initials}
+                  name={state.settings.profile.name}
+                  className="w-8 h-8 text-label-md"
+                />
                 <span className="hidden sm:inline font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
                   {firstName}
                 </span>

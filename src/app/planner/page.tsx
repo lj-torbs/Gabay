@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AppShell } from "@/components/AppShell";
+import { Segmented } from "@/components/Segmented";
 import { useGabay } from "@/lib/store";
 import type { LayoutDensity, PlannerTab } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -49,52 +50,9 @@ export default function PlannerPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-md">
-          <div
-            role="tablist"
-            aria-label="Planner period"
-            className="inline-flex flex-wrap items-center p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
-          >
-            {(["Daily", "Weekly", "Monthly", "Yearly"] as PlannerTab[]).map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                type="button"
-                onClick={() => setPlannerTab(t)}
-                className={cn(
-                  "px-gutter-md py-gutter-xs rounded-full font-label text-label-md transition-all duration-150 ease-out active:scale-[0.98]",
-                  tab === t
-                    ? "bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                )}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <Segmented kind="tabs" label="Planner period" value={tab} onChange={setPlannerTab} options={["Daily", "Weekly", "Monthly", "Yearly"] as PlannerTab[]} />
 
-          <div
-            role="group"
-            aria-label="Layout density"
-            className="inline-flex items-center p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
-          >
-            {(["Spacious", "Compact"] as LayoutDensity[]).map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={density === d}
-                onClick={() => setDensity(d)}
-                className={cn(
-                  "px-gutter-md py-gutter-xs rounded-full font-label text-label-md transition-all duration-150 ease-out active:scale-[0.98]",
-                  density === d
-                    ? "bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                )}
-              >
-                {d}
-              </button>
-            ))}
-          </div>
+          <Segmented label="Layout density" value={density} onChange={setDensity} options={["Spacious", "Compact"] as LayoutDensity[]} />
         </div>
       </section>
 

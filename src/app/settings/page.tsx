@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Select } from "@/components/Select";
+import { Avatar } from "@/components/Avatar";
+import { DateField } from "@/components/DateTimeFields";
 import { Modal } from "@/components/Modal";
 import { MODULE_LABELS } from "@/lib/navigation";
+import { ANCHOR_TODAY_ISO } from "@/lib/utils";
 import { DEFAULT_STATE, useGabay } from "@/lib/store";
 import type {
   FontFamilySetting,
@@ -58,6 +62,36 @@ const SPIRITUAL_PRESETS: Record<
 const MODULE_KEYS: ModuleKey[] = ["finance", "tasks", "health", "cycle", "spiritual"];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+type ProfileTextField =
+  | "name"
+  | "email"
+  | "phone"
+  | "birthday"
+  | "street"
+  | "city"
+  | "region"
+  | "postalCode"
+  | "country";
+
+const PROFILE_FIELDS: {
+  field: ProfileTextField;
+  label: string;
+  type?: string;
+  wide?: boolean;
+  placeholder?: string;
+  autoComplete?: string;
+}[] = [
+  { field: "name", label: "Full name", autoComplete: "name", wide: true },
+  { field: "email", label: "Email address", type: "email", autoComplete: "email" },
+  { field: "phone", label: "Phone", type: "tel", autoComplete: "tel", placeholder: "+63 912 345 6789" },
+  { field: "birthday", label: "Birthday", type: "date", autoComplete: "bday" },
+  { field: "street", label: "Street address", autoComplete: "street-address", wide: true },
+  { field: "city", label: "City", autoComplete: "address-level2" },
+  { field: "region", label: "State / Province", autoComplete: "address-level1" },
+  { field: "postalCode", label: "Postal code", autoComplete: "postal-code" },
+  { field: "country", label: "Country", autoComplete: "country-name" },
+];
+
 export default function SettingsPage() {
   const {
     state,
@@ -73,8 +107,8 @@ export default function SettingsPage() {
 
   // Edit Profile Modal State
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [profileName, setProfileName] = useState(state.settings.profile.name);
-  const [profileEmail, setProfileEmail] = useState(state.settings.profile.email);
+  const [profileDraft, setProfileDraft] = useState(state.settings.profile);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
 
   // Spiritual Customization Draft State (derived from live store unless user edits fields)
@@ -88,39 +122,96 @@ export default function SettingsPage() {
   // Reset / Delete Confirmation Modal State
   const [resetModalOpen, setResetModalOpen] = useState(false);
 
+  const { phone, street, city, region, postalCode, country } = state.settings.profile;
+  const profileSummary = [
+    phone,
+    [street, city, region, postalCode, country].filter(Boolean).join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const openProfileModal = () => {
-    setProfileName(state.settings.profile.name);
-    setProfileEmail(state.settings.profile.email);
+    setProfileDraft(state.settings.profile);
     setProfileError(null);
     setProfileModalOpen(true);
   };
 
+  const setDraftField = (field: keyof typeof profileDraft, value: string) =>
+    setProfileDraft((d) => ({ ...d, [field]: value }));
+
+  const handlePhotoPicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setProfileError("Please choose an image file (JPG, PNG or WebP).");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setProfileError("That image is larger than 10 MB. Please choose a smaller one.");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      // Centre-crop to a square and shrink so it stays small in local storage.
+      const size = 256;
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(
+          img,
+          (img.width - side) / 2,
+          (img.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          size,
+          size
+        );
+        setDraftField("photo", canvas.toDataURL("image/jpeg", 0.85));
+        setProfileError(null);
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setProfileError("That image couldn't be read. Please try a different file.");
+    };
+    img.src = url;
+  };
+
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = profileName.trim();
-    const cleanEmail = profileEmail.trim();
-    if (cleanName.length < 2) {
+    const clean = Object.fromEntries(
+      Object.entries(profileDraft).map(([k, v]) => [k, k === "photo" ? v : v.trim()])
+    ) as typeof profileDraft;
+    if (clean.name.length < 2) {
       setProfileError("Please enter your full name (at least 2 characters).");
       return;
     }
-    if (!EMAIL_REGEX.test(cleanEmail)) {
+    if (!EMAIL_REGEX.test(clean.email)) {
       setProfileError("Please enter a valid email address.");
       return;
     }
-    const parts = cleanName.split(/\s+/).filter(Boolean);
+    if (clean.phone && !/^[+\d][\d\s().-]{5,}$/.test(clean.phone)) {
+      setProfileError("Please enter a valid phone number, for example +63 912 345 6789.");
+      return;
+    }
+    if (clean.birthday && clean.birthday > ANCHOR_TODAY_ISO) {
+      setProfileError("Birthday can't be in the future.");
+      return;
+    }
+    const parts = clean.name.split(/\s+/).filter(Boolean);
     const initials =
-      parts.length === 0
-        ? "MS"
-        : parts.length === 1
+      parts.length === 1
         ? parts[0].slice(0, 2).toUpperCase()
         : `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-    updateSettings({
-      profile: {
-        name: cleanName,
-        initials,
-        email: cleanEmail,
-      },
-    });
+    updateSettings({ profile: { ...clean, initials } });
     setProfileError(null);
     setProfileModalOpen(false);
   };
@@ -197,16 +288,24 @@ export default function SettingsPage() {
         {/* Profile */}
         <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-wrap items-center justify-between gap-gutter-base">
           <div className="flex items-center gap-gutter-base">
-            <span className="w-14 h-14 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-headline text-title-lg inline-flex items-center justify-center shrink-0">
-              {state.settings.profile.initials}
-            </span>
+            <Avatar
+              photo={state.settings.profile.photo}
+              initials={state.settings.profile.initials}
+              name={state.settings.profile.name}
+              className="w-16 h-16 font-headline text-title-lg"
+            />
             <div>
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 {state.settings.profile.name}
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {state.settings.profile.email} · Personal &amp; Work
+                {state.settings.profile.email}
               </p>
+              {profileSummary && (
+                <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {profileSummary}
+                </p>
+              )}
             </div>
           </div>
           <button
@@ -231,7 +330,7 @@ export default function SettingsPage() {
               >
                 Theme mode
               </label>
-              <select
+              <Select
                 id="settings-theme"
                 value={state.darkMode ? "Dark" : "Light"}
                 onChange={(e) => setDarkMode(e.target.value === "Dark")}
@@ -239,7 +338,7 @@ export default function SettingsPage() {
               >
                 <option value="Light">Light</option>
                 <option value="Dark">Dark</option>
-              </select>
+              </Select>
             </div>
 
             <div>
@@ -249,7 +348,7 @@ export default function SettingsPage() {
               >
                 Font family
               </label>
-              <select
+              <Select
                 id="settings-font"
                 value={state.settings.fontFamily}
                 onChange={(e) =>
@@ -260,7 +359,7 @@ export default function SettingsPage() {
                 <option value="Inter">Inter</option>
                 <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
                 <option value="Spline Sans Mono">Spline Sans Mono</option>
-              </select>
+              </Select>
             </div>
 
             <div>
@@ -270,7 +369,7 @@ export default function SettingsPage() {
               >
                 Layout density
               </label>
-              <select
+              <Select
                 id="settings-density"
                 value={state.settings.density}
                 onChange={(e) =>
@@ -280,7 +379,7 @@ export default function SettingsPage() {
               >
                 <option value="Spacious">Spacious</option>
                 <option value="Compact">Compact</option>
-              </select>
+              </Select>
             </div>
           </div>
         </section>
@@ -359,7 +458,7 @@ export default function SettingsPage() {
                 >
                   Tradition preset
                 </label>
-                <select
+                <Select
                   id="spiritual-preset"
                   value={spiritualDraft.traditionPreset}
                   onChange={(e) =>
@@ -374,7 +473,7 @@ export default function SettingsPage() {
                   <option value="islamic">Islamic</option>
                   <option value="buddhist">Buddhist</option>
                   <option value="custom">Custom</option>
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -622,7 +721,8 @@ export default function SettingsPage() {
         open={profileModalOpen}
         onClose={() => setProfileModalOpen(false)}
         title="Edit profile"
-        description="Update your display name and email across Gabay."
+        description="Your photo and basic details. Only you can see them."
+        maxWidthClass="max-w-xl"
       >
         <form noValidate onSubmit={handleSaveProfile} className="flex flex-col gap-gutter-md">
           {profileError && (
@@ -634,50 +734,91 @@ export default function SettingsPage() {
             </div>
           )}
 
-          <div>
-            <label
-              htmlFor="profile-name"
-              className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block mb-1"
-            >
-              Full name
-            </label>
-            <input
-              id="profile-name"
-              type="text"
-              data-autofocus="true"
-              value={profileName}
-              onChange={(e) => setProfileName(e.target.value)}
-              className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+          <div className="flex items-center gap-gutter-base">
+            <Avatar
+              photo={profileDraft.photo}
+              initials={profileDraft.initials}
+              name={profileDraft.name}
+              className="w-20 h-20 font-headline text-title-lg"
             />
+            <div className="flex flex-col gap-gutter-xs">
+              <div className="flex flex-wrap gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => photoInputRef.current?.click()}
+                  className="px-gutter-base py-gutter-xs rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                >
+                  {profileDraft.photo ? "Change photo" : "Upload photo"}
+                </button>
+                {profileDraft.photo && (
+                  <button
+                    type="button"
+                    onClick={() => setDraftField("photo", "")}
+                    className="px-gutter-base py-gutter-xs rounded-DEFAULT font-label text-label-md text-danger dark:text-dark-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                JPG, PNG or WebP. Cropped to a square.
+              </p>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoPicked}
+                className="sr-only"
+                aria-label="Profile photo file"
+                tabIndex={-1}
+              />
+            </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="profile-email"
-              className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block mb-1"
-            >
-              Email address
-            </label>
-            <input
-              id="profile-email"
-              type="email"
-              value={profileEmail}
-              onChange={(e) => setProfileEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            {PROFILE_FIELDS.map((f) => (
+              <div key={f.field} className={f.wide ? "sm:col-span-2" : undefined}>
+                <label
+                  htmlFor={`profile-${f.field}`}
+                  className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block mb-1"
+                >
+                  {f.label}
+                </label>
+                {f.type === "date" ? (
+                  <DateField
+                    id={`profile-${f.field}`}
+                    max={ANCHOR_TODAY_ISO}
+                    value={profileDraft[f.field]}
+                    onChange={(e) => setDraftField(f.field, e.target.value)}
+                    className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+                  />
+                ) : (
+                <input
+                  id={`profile-${f.field}`}
+                  type={f.type ?? "text"}
+                  autoComplete={f.autoComplete}
+                  data-autofocus={f.field === "name" ? "true" : undefined}
+                  placeholder={f.placeholder}
+                  value={profileDraft[f.field]}
+                  onChange={(e) => setDraftField(f.field, e.target.value)}
+                  className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+                />
+                )}
+              </div>
+            ))}
           </div>
 
           <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
             <button
               type="button"
               onClick={() => setProfileModalOpen(false)}
-              className="px-gutter-base py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-all duration-150 ease-out active:scale-[0.98]"
+              className="px-gutter-base py-gutter-sm rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-gutter-base py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-all duration-150 ease-out active:scale-[0.98]"
+              className="px-gutter-base py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95"
             >
               Save profile
             </button>

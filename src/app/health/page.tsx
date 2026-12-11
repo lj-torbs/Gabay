@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { DateField } from "@/components/DateTimeFields";
+import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import { ANCHOR_TODAY_ISO, cn, formatFullDisplayDate } from "@/lib/utils";
@@ -136,8 +138,8 @@ export default function HealthPage() {
       </section>
 
       {/* Balanced 6-Card Daily Metric Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-sm h-full">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px rounded-xl overflow-hidden bg-black/10 dark:bg-white/10">
+        <article className="bg-module-health-soft rounded-none shadow-none border-0 p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Sleep
@@ -146,7 +148,7 @@ export default function HealthPage() {
               bedtime
             </span>
           </div>
-          <p className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+          <p className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
             {formatSleepDuration(health.sleepHours)}
           </p>
           <span className="font-body text-body-sm text-module-finance dark:text-on-module-finance-soft">
@@ -154,7 +156,7 @@ export default function HealthPage() {
           </span>
         </article>
 
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-sm h-full">
+        <article className="bg-module-health-soft rounded-none shadow-none border-0 p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Water
@@ -164,7 +166,7 @@ export default function HealthPage() {
             </span>
           </div>
           <div className="flex flex-col gap-gutter-xs">
-            <p className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+            <p className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
               {health.waterGlasses} / {health.waterGoal}
             </p>
             <div className="w-full h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container overflow-hidden">
@@ -183,7 +185,7 @@ export default function HealthPage() {
           </button>
         </article>
 
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-sm h-full">
+        <article className="bg-module-health-soft rounded-none shadow-none border-0 p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Exercise
@@ -192,7 +194,7 @@ export default function HealthPage() {
               directions_run
             </span>
           </div>
-          <p className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+          <p className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
             {health.exerciseMinutes} min
           </p>
           <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -200,7 +202,7 @@ export default function HealthPage() {
           </span>
         </article>
 
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-sm h-full">
+        <article className="bg-module-health-soft rounded-none shadow-none border-0 p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Weight
@@ -209,7 +211,7 @@ export default function HealthPage() {
               monitor_weight
             </span>
           </div>
-          <p className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+          <p className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
             {health.weightKg.toFixed(1)} kg
           </p>
           <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -217,7 +219,7 @@ export default function HealthPage() {
           </span>
         </article>
 
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-sm h-full">
+        <article className="bg-module-health-soft rounded-none shadow-none border-0 p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Mood
@@ -234,7 +236,7 @@ export default function HealthPage() {
           </span>
         </article>
 
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-sm h-full">
+        <article className="bg-module-health-soft rounded-none shadow-none border-0 p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
               Medications
@@ -243,7 +245,7 @@ export default function HealthPage() {
               medication
             </span>
           </div>
-          <p className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+          <p className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
             {takenCount} / {health.medications.length}
           </p>
           <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -287,7 +289,7 @@ export default function HealthPage() {
           </div>
         </article>
 
-        <article className="lg:col-span-5 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+        <section className="lg:col-span-5 rounded-xl bg-module-health-soft/50 dark:bg-module-health-soft/30 p-gutter-lg flex flex-col gap-gutter-base h-full">
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             Medications &amp; supplements
           </h2>
@@ -330,7 +332,7 @@ export default function HealthPage() {
               );
             })}
           </ul>
-        </article>
+        </section>
       </section>
 
       {/* Recent Health Check-In Log */}
@@ -401,14 +403,14 @@ export default function HealthPage() {
               >
                 Date
               </label>
-              <input
+              <DateField
                 id="health-date"
-                type="date"
+                
                 data-autofocus="true"
                 value={dateISO}
                 onChange={(e) => setDateISO(e.target.value)}
                 className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-              />
+/>
             </div>
 
             <div>
@@ -418,7 +420,7 @@ export default function HealthPage() {
               >
                 Mood
               </label>
-              <select
+              <Select
                 id="health-mood"
                 value={mood}
                 onChange={(e) => setMood(e.target.value)}
@@ -429,7 +431,7 @@ export default function HealthPage() {
                     {m}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>

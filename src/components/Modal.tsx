@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 export interface ModalProps {
@@ -165,6 +166,8 @@ function ModalContent({
 }
 
 export function Modal({ open, ...props }: ModalProps) {
-  if (!open) return null;
-  return <ModalContent {...props} />;
+  if (!open || typeof document === "undefined") return null;
+  // Portal to <body>: route containers keep a transform from their entrance
+  // animation, which would otherwise trap this fixed overlay inside the page.
+  return createPortal(<ModalContent {...props} />, document.body);
 }

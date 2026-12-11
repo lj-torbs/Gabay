@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Select } from "@/components/Select";
 import { useGabay } from "@/lib/store";
 import type { NoteFontStyle, NoteTextSize } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -265,7 +266,7 @@ export default function NotesPage() {
                   <label htmlFor="note-font-family" className="sr-only">
                     Font family
                   </label>
-                  <select
+                  <Select
                     id="note-font-family"
                     value={activeFontStyle}
                     onChange={(e) =>
@@ -278,12 +279,12 @@ export default function NotesPage() {
                     <option value="Inter">Inter</option>
                     <option value="Serif">Serif</option>
                     <option value="Mono">Mono</option>
-                  </select>
+                  </Select>
 
                   <label htmlFor="note-text-size" className="sr-only">
                     Text size
                   </label>
-                  <select
+                  <Select
                     id="note-text-size"
                     value={activeTextSize}
                     onChange={(e) =>
@@ -296,7 +297,7 @@ export default function NotesPage() {
                     <option value="15px">15px</option>
                     <option value="18px">18px</option>
                     <option value="22px">22px</option>
-                  </select>
+                  </Select>
 
                   <button
                     type="button"
@@ -363,7 +364,7 @@ export default function NotesPage() {
                   <label htmlFor="note-folder" className="sr-only">
                     Note folder
                   </label>
-                  <select
+                  <Select
                     id="note-folder"
                     value={activeNote.folder}
                     onChange={(e) =>
@@ -374,7 +375,7 @@ export default function NotesPage() {
                     <option value="Personal">Personal</option>
                     <option value="Work">Work</option>
                     <option value="Travel">Travel</option>
-                  </select>
+                  </Select>
 
                   <button
                     type="button"

@@ -2,6 +2,9 @@
 
 import React, { useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Segmented } from "@/components/Segmented";
+import { DateField, TimeField } from "@/components/DateTimeFields";
+import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { CalendarEventCategory, WorkspaceScope } from "@/lib/types";
@@ -280,29 +283,7 @@ export default function CalendarPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-md">
-          <div
-            role="tablist"
-            aria-label="Calendar view"
-            className="inline-flex p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
-          >
-            {(["Month", "Week", "Day"] as CalView[]).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => setView(v)}
-                className={cn(
-                  "px-gutter-md py-gutter-xs rounded-full font-label text-label-md transition-all duration-150 ease-out active:scale-[0.98]",
-                  view === v
-                    ? "bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                )}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
+          <Segmented kind="tabs" label="Calendar view" value={view} onChange={setView} options={["Month", "Week", "Day"] as CalView[]} />
 
           <button
             type="button"
@@ -676,16 +657,16 @@ export default function CalendarPage() {
               >
                 Date
               </label>
-              <input
+              <DateField
                 id="cal-event-date"
-                type="date"
+                
                 value={dateISO}
                 onChange={(e) => {
                   setDateISO(e.target.value);
                   if (formError) setFormError("");
                 }}
-                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-              />
+                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -695,16 +676,16 @@ export default function CalendarPage() {
               >
                 Time
               </label>
-              <input
+              <TimeField
                 id="cal-event-time"
-                type="time"
+                
                 value={time24}
                 onChange={(e) => {
                   setTime24(e.target.value);
                   if (formError) setFormError("");
                 }}
-                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-              />
+                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
             </div>
           </div>
 
@@ -716,7 +697,7 @@ export default function CalendarPage() {
               >
                 Category
               </label>
-              <select
+              <Select
                 id="cal-event-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as CalendarEventCategory)}
@@ -727,7 +708,7 @@ export default function CalendarPage() {
                 <option value="Finance">Finance</option>
                 <option value="Health">Health</option>
                 <option value="Spiritual">Spiritual</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -737,7 +718,7 @@ export default function CalendarPage() {
               >
                 Repeat
               </label>
-              <select
+              <Select
                 id="cal-event-repeat"
                 value={repeat}
                 onChange={(e) =>
@@ -752,7 +733,7 @@ export default function CalendarPage() {
                 <option value="Weekly">Weekly</option>
                 <option value="Monthly">Monthly</option>
                 <option value="Yearly">Yearly</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -762,7 +743,7 @@ export default function CalendarPage() {
               >
                 Scope
               </label>
-              <select
+              <Select
                 id="cal-event-scope"
                 value={scope}
                 onChange={(e) => setScope(e.target.value as WorkspaceScope)}
@@ -770,7 +751,7 @@ export default function CalendarPage() {
               >
                 <option value="personal">Personal</option>
                 <option value="work">Work</option>
-              </select>
+              </Select>
             </div>
           </div>
 

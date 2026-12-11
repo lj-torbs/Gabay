@@ -140,7 +140,7 @@ export default function CyclePage() {
 
       {/* Stats + Calendar + Quick Log */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        <article className="lg:col-span-8 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col gap-gutter-base">
+        <section className="lg:col-span-8 rounded-xl bg-module-health-soft/50 dark:bg-module-health-soft/30 p-gutter-lg flex flex-col gap-gutter-base h-full">
           <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div className="flex items-center gap-gutter-sm">
               <button
@@ -276,7 +276,7 @@ export default function CyclePage() {
               );
             })}
           </div>
-        </article>
+        </section>
 
         <div className="lg:col-span-4 flex flex-col gap-gutter-lg">
           <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col gap-gutter-sm">
@@ -295,7 +295,7 @@ export default function CyclePage() {
                 <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Average cycle length
                 </span>
-                <p className="font-mono text-headline-md text-module-health dark:text-on-module-health-soft tabular-nums">
+                <p className="font-title text-headline-md text-module-health dark:text-on-module-health-soft tabular-nums">
                   {avgLen} days
                 </p>
               </div>

@@ -2,6 +2,9 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Segmented } from "@/components/Segmented";
+import { DateField } from "@/components/DateTimeFields";
+import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { GoalCategory, GoalTimeframe, WorkspaceScope } from "@/lib/types";
@@ -103,29 +106,7 @@ export default function GoalsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-md">
-          <div
-            role="tablist"
-            aria-label="Filter goals by timeframe"
-            className="inline-flex flex-wrap p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
-          >
-            {(["All", "Daily", "Weekly", "Monthly", "Yearly"] as const).map((tf) => (
-              <button
-                key={tf}
-                type="button"
-                role="tab"
-                aria-selected={timeframe === tf}
-                onClick={() => setTimeframe(tf)}
-                className={cn(
-                  "px-gutter-md py-gutter-xs rounded-full font-label text-label-md transition-all duration-150 ease-out active:scale-[0.98]",
-                  timeframe === tf
-                    ? "bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                )}
-              >
-                {tf}
-              </button>
-            ))}
-          </div>
+          <Segmented kind="tabs" label="Filter goals by timeframe" value={timeframe} onChange={setTimeframe} options={["All", "Daily", "Weekly", "Monthly", "Yearly"] as const} />
 
           <button
             type="button"
@@ -288,7 +269,7 @@ export default function GoalsPage() {
               >
                 Timeframe
               </label>
-              <select
+              <Select
                 id="goal-timeframe"
                 value={newTimeframe}
                 onChange={(e) => setNewTimeframe(e.target.value as GoalTimeframe)}
@@ -298,7 +279,7 @@ export default function GoalsPage() {
                 <option value="Weekly">Weekly</option>
                 <option value="Monthly">Monthly</option>
                 <option value="Yearly">Yearly</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -308,7 +289,7 @@ export default function GoalsPage() {
               >
                 Category
               </label>
-              <select
+              <Select
                 id="goal-category"
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as GoalCategory)}
@@ -319,7 +300,7 @@ export default function GoalsPage() {
                 <option value="Financial">Financial</option>
                 <option value="Health">Health</option>
                 <option value="Spiritual">Spiritual</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -331,7 +312,7 @@ export default function GoalsPage() {
               >
                 Scope
               </label>
-              <select
+              <Select
                 id="goal-scope"
                 value={newScope}
                 onChange={(e) => setNewScope(e.target.value as WorkspaceScope)}
@@ -339,7 +320,7 @@ export default function GoalsPage() {
               >
                 <option value="personal">Personal</option>
                 <option value="work">Work</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -349,17 +330,17 @@ export default function GoalsPage() {
               >
                 Target deadline
               </label>
-              <input
+              <DateField
                 id="goal-deadline"
-                type="date"
+                
                 min={ANCHOR_TODAY_ISO}
                 value={newDeadlineISO}
                 onChange={(e) => {
                   setNewDeadlineISO(e.target.value);
                   if (formError) setFormError("");
                 }}
-                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-              />
+                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
             </div>
           </div>
 

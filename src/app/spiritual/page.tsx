@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { Segmented } from "@/components/Segmented";
 import { useGabay } from "@/lib/store";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -85,110 +86,124 @@ export default function SpiritualPage() {
         </Link>
       </section>
 
-      {/* Daily Reflection + Habit Streaks */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-        <article className="lg:col-span-7 bg-module-spiritual-soft/60 dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-xl shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <span className="px-gutter-md py-0.5 rounded-full bg-accent-soft text-on-accent-soft font-label text-label-sm">
-              {spiritualConfig.reflectionBadge}
-            </span>
-            <span className="font-mono text-label-sm text-module-spiritual dark:text-on-module-spiritual-soft">
-              {spiritualConfig.reflectionSource}
-            </span>
-          </div>
+      {/* Hero: today's reflection and the reading plan */}
+      <section
+        aria-label="Daily reflection"
+        className="relative overflow-hidden rounded-2xl bg-amber-950 text-white p-gutter-xl flex flex-col gap-gutter-lg"
+      >
+        <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 w-96 h-96 rounded-full bg-amber-400/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute left-1/3 -bottom-40 w-96 h-96 rounded-full bg-orange-400/[0.07]" />
+        <span aria-hidden="true" className="pointer-events-none absolute left-gutter-lg top-0 font-display text-[10rem] leading-none text-white/[0.07] select-none">
+          &ldquo;
+        </span>
 
-          <blockquote className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-pretty">
-            &ldquo;{spiritualConfig.reflectionQuote}&rdquo;
-          </blockquote>
+        <div className="relative flex flex-wrap items-center justify-between gap-gutter-sm">
+          <span className="px-gutter-md py-0.5 rounded-full bg-amber-300/20 text-amber-100 font-label text-label-sm">
+            {spiritualConfig.reflectionBadge}
+          </span>
+          <span className="font-label text-label-md text-amber-100/80">{spiritualConfig.reflectionSource}</span>
+        </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <blockquote className="relative font-headline text-headline-lg md:text-4xl leading-snug text-pretty max-w-3xl">
+          &ldquo;{spiritualConfig.reflectionQuote}&rdquo;
+        </blockquote>
+
+        <div className="relative flex flex-wrap items-end justify-between gap-gutter-base">
+          <div className="flex flex-col gap-gutter-xs flex-1 min-w-[16rem]">
+            <span className="font-label text-label-md text-amber-100/80">
               Daily reading plan · Day {spiritual.readingDay} of {spiritual.readingTotalDays}
             </span>
-            <button
-              type="button"
-              onClick={toggleSpiritualRead}
-              className={cn(
-                "px-gutter-md py-gutter-xs rounded-DEFAULT font-label text-label-md transition-all duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
-                spiritual.markedReadToday
-                  ? "bg-success-soft text-on-success-soft"
-                  : "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-95"
-              )}
+            <div
+              className="flex gap-0.5"
+              role="img"
+              aria-label={`Day ${spiritual.readingDay} of ${spiritual.readingTotalDays} in the reading plan`}
             >
-              {spiritual.markedReadToday ? "Read today ✓" : "Mark read"}
-            </button>
+              {Array.from({ length: spiritual.readingTotalDays }, (_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "h-2.5 flex-1 rounded-full",
+                    i + 1 < spiritual.readingDay
+                      ? "bg-amber-300"
+                      : i + 1 === spiritual.readingDay
+                      ? spiritual.markedReadToday
+                        ? "bg-amber-300"
+                        : "bg-white ring-2 ring-white/40"
+                      : "bg-white/15"
+                  )}
+                />
+              ))}
+            </div>
           </div>
-        </article>
-
-        <article className="lg:col-span-5 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
-          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Habit streaks
-          </h2>
-          <div className="grid grid-cols-2 gap-gutter-sm">
-            {[
-              { id: "practice", label: spiritualConfig.practiceLabel, value: `${spiritual.streaks.practice} days` },
-              {
-                id: "reading",
-                label: "Reading",
-                value: `${spiritual.markedReadToday ? spiritual.streaks.reading + 1 : spiritual.streaks.reading} days`,
-              },
-              { id: "meditation", label: "Meditation", value: `${spiritual.streaks.meditation} days` },
-              { id: "gathering", label: spiritualConfig.gatheringLabel, value: `${spiritual.streaks.gatheringWeeks} wks` },
-            ].map((s) => (
-              <div
-                key={s.id}
-                className="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container transition-colors duration-150 ease-out"
-              >
-                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant block truncate">
-                  {s.label}
-                </span>
-                <p className="font-mono text-title-lg text-module-spiritual dark:text-on-module-spiritual-soft tabular-nums">
-                  {s.value}
-                </p>
-              </div>
-            ))}
-          </div>
-        </article>
+          <button
+            type="button"
+            onClick={toggleSpiritualRead}
+            className={cn(
+              "px-gutter-lg py-gutter-sm rounded-full font-label text-label-lg transition-all duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+              spiritual.markedReadToday
+                ? "bg-emerald-300/25 text-emerald-100"
+                : "bg-amber-300 text-amber-950 hover:bg-amber-200"
+            )}
+          >
+            {spiritual.markedReadToday ? "Read today ✓" : "Mark read"}
+          </button>
+        </div>
       </section>
 
-      {/* Journal, Meditation Timer, Giving & Schedule */}
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch">
-        {/* Reflection / Prayer Journal */}
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
-          <header className="flex items-center justify-between gap-gutter-sm">
+      {/* Habit streaks */}
+      <section aria-label="Habit streaks" className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+        {[
+          { id: "practice", label: spiritualConfig.practiceLabel, value: spiritual.streaks.practice, unit: "days", icon: "local_fire_department", color: "var(--color-module-spiritual)" },
+          { id: "reading", label: "Reading", value: spiritual.markedReadToday ? spiritual.streaks.reading + 1 : spiritual.streaks.reading, unit: "days", icon: "menu_book", color: "var(--color-module-tasks)" },
+          { id: "meditation", label: "Meditation", value: spiritual.streaks.meditation, unit: "days", icon: "self_improvement", color: "var(--color-module-planner)" },
+          { id: "gathering", label: spiritualConfig.gatheringLabel, value: spiritual.streaks.gatheringWeeks, unit: "wks", icon: "groups", color: "var(--color-module-health)" },
+        ].map((st) => (
+          <div
+            key={st.id}
+            className="rounded-2xl p-gutter-lg flex flex-col gap-gutter-sm"
+            style={{ backgroundColor: `color-mix(in srgb, ${st.color} 10%, transparent)` }}
+          >
+            <span
+              className="w-10 h-10 rounded-xl inline-flex items-center justify-center text-white shadow-sm"
+              style={{ background: st.color }}
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                {st.icon}
+              </span>
+            </span>
+            <div className="flex items-baseline gap-gutter-xs">
+              <span className="font-display text-headline-lg leading-none tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                {st.value}
+              </span>
+              <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {st.unit}
+              </span>
+            </div>
+            <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+              {st.label}
+            </span>
+          </div>
+        ))}
+      </section>
+
+      {/* Journal, timer, giving & schedule */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+        {/* Journal */}
+        <section className="lg:col-span-4 rounded-2xl bg-module-spiritual-soft/50 dark:bg-module-spiritual-soft/30 p-gutter-lg flex flex-col gap-gutter-base">
+          <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               {spiritualConfig.journalTitle}
             </h2>
-            <div className="inline-flex gap-1 shrink-0" role="tablist" aria-label="Journal status">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={journalTab === "active"}
-                onClick={() => setJournalTab("active")}
-                className={cn(
-                  "px-2.5 py-0.5 rounded-full font-label text-label-sm transition-all duration-150 ease-out active:scale-[0.98]",
-                  journalTab === "active"
-                    ? "bg-accent-soft text-on-accent-soft"
-                    : "bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                )}
-              >
-                Active
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={journalTab === "answered"}
-                onClick={() => setJournalTab("answered")}
-                className={cn(
-                  "px-2.5 py-0.5 rounded-full font-label text-label-sm transition-all duration-150 ease-out active:scale-[0.98]",
-                  journalTab === "answered"
-                    ? "bg-success-soft text-on-success-soft"
-                    : "bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                )}
-              >
-                Answered
-              </button>
-            </div>
+            <Segmented
+              kind="tabs"
+              label="Journal status"
+              value={journalTab}
+              onChange={setJournalTab}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "answered", label: "Answered" },
+              ] as const}
+            />
           </header>
 
           {visibleEntries.length === 0 ? (
@@ -196,20 +211,30 @@ export default function SpiritualPage() {
               No {journalTab} entries yet.
             </p>
           ) : (
-            <ul className="flex flex-col gap-gutter-sm">
+            <ul className="flex flex-col">
               {visibleEntries.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between gap-2 p-gutter-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-body text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+                  className="flex items-center gap-gutter-sm py-gutter-sm border-b last:border-b-0 border-light-outline-variant dark:border-dark-outline-variant"
                 >
-                  <span>{p.text}</span>
                   <button
                     type="button"
                     onClick={() => togglePrayerAnswered(p.id)}
-                    className="font-label text-label-sm text-light-primary dark:text-dark-primary shrink-0 hover:underline transition-colors duration-150 ease-out"
+                    aria-label={p.answered ? "Reopen entry" : "Mark entry answered"}
+                    className="shrink-0 text-module-spiritual dark:text-on-module-spiritual-soft transition-transform duration-150 ease-out active:scale-90"
                   >
-                    {p.answered ? "Reopen" : "Answered"}
+                    <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                      {p.answered ? "check_circle" : "radio_button_unchecked"}
+                    </span>
                   </button>
+                  <span
+                    className={cn(
+                      "flex-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface",
+                      p.answered && "text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    )}
+                  >
+                    {p.text}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -273,82 +298,97 @@ export default function SpiritualPage() {
               + Add reflection entry
             </button>
           )}
-        </article>
+        </section>
 
-        {/* Gratitude + Meditation Timer */}
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
-          <header className="flex items-center justify-between">
-            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-              {spiritualConfig.practiceLabel} timer
-            </h2>
+        {/* Timer */}
+        <section className="lg:col-span-4 relative overflow-hidden rounded-2xl bg-indigo-950 text-white p-gutter-lg flex flex-col items-center justify-between gap-gutter-base">
+          <span aria-hidden="true" className="pointer-events-none absolute -left-16 -bottom-20 w-56 h-56 rounded-full bg-indigo-400/10" />
+          <header className="relative w-full flex items-center justify-between">
+            <h2 className="font-title text-title-md">{spiritualConfig.practiceLabel} timer</h2>
             <button
               type="button"
               onClick={() => {
                 setTimerRunning(false);
                 setSecondsLeft(600);
               }}
-              className="font-mono text-label-sm text-module-spiritual dark:text-on-module-spiritual-soft hover:underline transition-colors duration-150 ease-out"
+              className="font-label text-label-md text-indigo-200 hover:text-white hover:underline transition-colors duration-150 ease-out"
             >
-              Reset 10:00
+              Reset
             </button>
           </header>
-          <div className="flex items-center justify-between p-gutter-md rounded-md bg-module-spiritual-soft/50 dark:bg-dark-surface-container">
-            <span className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+
+          <div
+            className="relative w-44 h-44 rounded-full grid place-items-center"
+            style={{
+              background: `conic-gradient(#a5b4fc ${((600 - secondsLeft) / 600) * 100}%, rgba(255,255,255,0.14) 0)`,
+            }}
+            role="timer"
+            aria-label={`${mins} minutes ${secs} seconds left`}
+          >
+            <span className="absolute inset-[10px] rounded-full bg-indigo-950" />
+            <span className="relative font-display text-5xl tabular-nums">
               {mins}:{secs}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                if (secondsLeft === 0) {
-                  setSecondsLeft(600);
-                  setTimerRunning(true);
-                } else {
-                  setTimerRunning((r) => !r);
-                }
-              }}
-              className="px-gutter-md py-gutter-xs rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95 transition-all duration-150 ease-out active:scale-[0.98]"
-            >
-              {isRunning ? "Pause" : "Start timer"}
-            </button>
           </div>
-          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+
+          <button
+            type="button"
+            onClick={() => {
+              if (secondsLeft === 0) {
+                setSecondsLeft(600);
+                setTimerRunning(true);
+              } else {
+                setTimerRunning((r) => !r);
+              }
+            }}
+            className="relative px-gutter-xl py-gutter-sm rounded-full bg-white text-indigo-950 font-label text-label-lg hover:bg-indigo-100 transition-all duration-150 ease-out active:scale-[0.98]"
+          >
+            {isRunning ? "Pause" : "Start timer"}
+          </button>
+          <p className="relative font-body text-body-sm text-indigo-100/80 text-center">
             Gratitude today: {spiritual.gratitudeNote}
           </p>
-        </article>
+        </section>
 
-        {/* Giving, Fasting & Gathering Schedule */}
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
+        {/* Giving, fasting & gathering */}
+        <section className="lg:col-span-4 rounded-2xl bg-module-spiritual-soft/50 dark:bg-module-spiritual-soft/30 p-gutter-lg flex flex-col gap-gutter-base">
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             {spiritualConfig.givingLabel}, fasting &amp; schedule
           </h2>
-          <div className="flex flex-col gap-gutter-sm">
-            <div className="flex justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-              <span>{spiritualConfig.givingLabel} (Dec)</span>
-              <span className="font-mono tabular-nums">
-                {formatCurrency(spiritual.givingMonthTotal, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
-            </div>
-            <div className="flex justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-              <span>Fasting window</span>
-              <span className="font-mono text-module-spiritual dark:text-on-module-spiritual-soft">
-                {spiritual.fastingWindow}
-              </span>
-            </div>
-            <div className="flex justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-              <span>{spiritualConfig.gatheringLabel}</span>
-              <span className="font-mono">{spiritual.gatheringSchedule}</span>
-            </div>
-          </div>
+          <dl className="flex flex-col gap-gutter-base">
+            {[
+              {
+                icon: "volunteer_activism",
+                label: `${spiritualConfig.givingLabel} (Dec)`,
+                value: formatCurrency(spiritual.givingMonthTotal, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+              },
+              { icon: "schedule", label: "Fasting window", value: spiritual.fastingWindow },
+              { icon: "groups", label: spiritualConfig.gatheringLabel, value: spiritual.gatheringSchedule },
+            ].map((row) => (
+              <div key={row.label} className="flex items-start gap-gutter-sm">
+                <span className="w-9 h-9 shrink-0 rounded-lg bg-module-spiritual text-white inline-flex items-center justify-center">
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    {row.icon}
+                  </span>
+                </span>
+                <div className="min-w-0">
+                  <dt className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {row.label}
+                  </dt>
+                  <dd className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums break-words">
+                    {row.value}
+                  </dd>
+                </div>
+              </div>
+            ))}
+          </dl>
           <Link
             href="/notes"
-            className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline transition-colors duration-150 ease-out"
+            className="mt-auto font-label text-label-md text-light-primary dark:text-dark-primary hover:underline transition-colors duration-150 ease-out"
           >
             Open reflection notes
           </Link>
-        </article>
+        </section>
       </section>
     </AppShell>
   );

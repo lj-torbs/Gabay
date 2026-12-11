@@ -291,6 +291,16 @@ export interface SettingsState {
     name: string;
     initials: string;
     email: string;
+    /** Resized JPEG data URL, or "" when no photo is set. */
+    photo: string;
+    phone: string;
+    /** ISO date (YYYY-MM-DD) or "". */
+    birthday: string;
+    street: string;
+    city: string;
+    region: string;
+    postalCode: string;
+    country: string;
   };
   collapsedSidebarGroups: string[];
 }

@@ -1,5 +1,22 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [
+        {
+          text: [
+            "body-lg", "body-md", "body-sm",
+            "display-lg", "headline-lg", "headline-md",
+            "label-lg", "label-md", "label-sm",
+            "title-lg", "title-md",
+          ],
+        },
+      ],
+    },
+  },
+});
 
 export const ANCHOR_TODAY_ISO = "2026-12-10";
 export const ANCHOR_YEAR = 2026;

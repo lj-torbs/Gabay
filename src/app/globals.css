@@ -276,6 +276,10 @@ html[data-font="Spline Sans Mono"] {
 
 .gabay-route-stage > *:nth-child(1) {
   animation-delay: 0ms;
+  /* The entrance animation gives each section its own stacking layer, so the
+     header (which holds popovers like InlineHelp) must sit above the later ones. */
+  position: relative;
+  z-index: 20;
 }
 
 .gabay-route-stage > *:nth-child(2) {
@@ -438,6 +442,55 @@ html[data-font="Spline Sans Mono"] {
   animation: gabay-fly 2.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes gabay-steam {
+  0% { transform: translateY(0) scale(0.6); opacity: 0.9; }
+  100% { transform: translateY(-26px) scale(1.5); opacity: 0; }
+}
+@keyframes gabay-puff {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes gabay-flame {
+  0% { transform: scale(0.95, 0.88); }
+  100% { transform: scale(1.06, 1.14); }
+}
+@keyframes gabay-drift {
+  0% { transform: translateY(8px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-30px); opacity: 0; }
+}
+@keyframes gabay-bubble {
+  0% { transform: scale(0.3); opacity: 0; }
+  12% { transform: scale(1.08); opacity: 1; }
+  20% { transform: scale(1); opacity: 1; }
+  85% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0; }
+}
+
+@utility animate-gabay-steam {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gabay-steam 0.9s ease-out infinite;
+}
+@utility animate-gabay-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gabay-puff 0.8s ease-out both;
+}
+@utility animate-gabay-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: gabay-flame 0.22s ease-in-out infinite alternate;
+}
+@utility animate-gabay-drift {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gabay-drift 1.6s ease-out infinite;
+}
+@utility animate-gabay-bubble {
+  animation: gabay-bubble 2.4s ease-out 0.25s both;
+}
+
 @utility animate-gabay-flap-left {
   animation: gabay-flap-left 1.8s ease-in-out infinite;
 }
@@ -458,31 +511,19 @@ html[data-font="Spline Sans Mono"] {
   animation: gabay-blink 4.2s ease-in-out infinite;
 }
 
-/* 3D Claymorphic Card & Surface Polish */
+/* Card surfaces: flat, bordered, one soft offset shadow. */
 .gabay-route-stage article {
-  border-radius: 22px;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -4px 10px rgba(15, 118, 110, 0.05),
-    0 14px 30px -12px rgba(15, 118, 110, 0.14),
-    0 2px 6px rgba(0, 0, 0, 0.03);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease-out, border-color 200ms ease-out;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 30, 28, 0.05), 0 8px 18px -14px rgba(15, 30, 28, 0.18);
+  transition: box-shadow 200ms ease-out, border-color 200ms ease-out;
 }
 
 .gabay-route-stage article:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -4px 12px rgba(15, 118, 110, 0.07),
-    0 20px 38px -12px rgba(15, 118, 110, 0.2),
-    0 4px 10px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px rgba(15, 30, 28, 0.06), 0 12px 24px -14px rgba(15, 30, 28, 0.24);
 }
 
 .dark .gabay-route-stage article {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 0 -4px 10px rgba(0, 0, 0, 0.3),
-    0 16px 32px -12px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 22px -14px rgba(0, 0, 0, 0.6);
 }
 
 @utility animate-gabay-drawer {
@@ -500,4 +541,70 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ---------- Dashboard-style motion polish ---------- */
+@keyframes gabay-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes gabay-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes gabay-ring-in {
+  from { stroke-dashoffset: 201.1; }
+}
+@keyframes gabay-donut-in {
+  from { stroke-dasharray: 0 100; }
+}
+@keyframes gabay-line-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Progress bars fill from the left, chart columns rise from the baseline. */
+[class*="transition-[width]"] {
+  transform-origin: left center;
+  animation: gabay-grow-x 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+[class*="transition-[height]"] {
+  transform-origin: center bottom;
+  animation: gabay-grow-y 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+svg [class*="transition-[stroke-dashoffset]"] {
+  animation: gabay-ring-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+svg circle[class*="transition-[stroke-dasharray"] {
+  animation: gabay-donut-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+.gabay-line-draw {
+  stroke-dasharray: 1;
+  animation: gabay-line-draw 1100ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+/* Snappy, consistent interaction feedback. */
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+button:not(:disabled):active,
+[role="button"]:active {
+  transform: scale(0.97);
+}
+
+/* Themed, slim scrollbars everywhere (no native arrow buttons). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 30, 28, 0.28) transparent;
+}
+
+.dark * {
+  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
 }

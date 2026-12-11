@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { DateField, TimeField } from "@/components/DateTimeFields";
+import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { ReminderGroup, ReminderItem } from "@/lib/types";
@@ -224,16 +226,16 @@ export default function RemindersPage() {
               >
                 Date
               </label>
-              <input
+              <DateField
                 id="rem-date"
-                type="date"
+                
                 value={dateISO}
                 onChange={(e) => {
                   setDateISO(e.target.value);
                   if (formError) setFormError("");
                 }}
-                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-              />
+                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -243,16 +245,16 @@ export default function RemindersPage() {
               >
                 Time
               </label>
-              <input
+              <TimeField
                 id="rem-time"
-                type="time"
+                
                 value={time}
                 onChange={(e) => {
                   setTime(e.target.value);
                   if (formError) setFormError("");
                 }}
-                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-              />
+                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
             </div>
           </div>
 
@@ -264,7 +266,7 @@ export default function RemindersPage() {
               >
                 Linked to
               </label>
-              <select
+              <Select
                 id="rem-linked"
                 value={linkedTo}
                 onChange={(e) =>
@@ -277,7 +279,7 @@ export default function RemindersPage() {
                 <option value="Goals">Goals</option>
                 <option value="Calendar">Calendar</option>
                 <option value="Health">Health</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -287,7 +289,7 @@ export default function RemindersPage() {
               >
                 Repeat
               </label>
-              <select
+              <Select
                 id="rem-repeat"
                 value={repeat}
                 onChange={(e) => setRepeat(e.target.value)}
@@ -297,7 +299,7 @@ export default function RemindersPage() {
                 <option value="Daily">Daily</option>
                 <option value="Weekly">Weekly</option>
                 <option value="Monthly">Monthly</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -307,7 +309,7 @@ export default function RemindersPage() {
               >
                 Notify by
               </label>
-              <select
+              <Select
                 id="rem-notify"
                 value={notifyBy}
                 onChange={(e) =>
@@ -318,7 +320,7 @@ export default function RemindersPage() {
                 <option value="Push">Push</option>
                 <option value="Email">Email</option>
                 <option value="Email + Push">Email + Push</option>
-              </select>
+              </Select>
             </div>
           </div>
 

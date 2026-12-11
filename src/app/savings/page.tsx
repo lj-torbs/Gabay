@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { DateField } from "@/components/DateTimeFields";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { SavingsGoal } from "@/lib/types";
@@ -198,7 +199,7 @@ export default function SavingsPage() {
               </header>
 
               <div className="flex items-baseline justify-between">
-                <span className="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
                   {formatCurrency(goal.saved)}
                 </span>
                 <span className="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
@@ -244,7 +245,8 @@ export default function SavingsPage() {
               strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="text-module-finance"
+              pathLength={1}
+              className="text-module-finance gabay-line-draw"
               points="20,115 95,100 170,84 245,68 320,42 400,20"
             />
             {[
@@ -270,7 +272,7 @@ export default function SavingsPage() {
           </svg>
         </article>
 
-        <article className="lg:col-span-5 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col gap-gutter-base h-full">
+        <section className="lg:col-span-5 rounded-xl bg-module-finance-soft/50 dark:bg-module-finance-soft/30 p-gutter-lg flex flex-col gap-gutter-base h-full">
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             Contribution history
           </h2>
@@ -294,7 +296,7 @@ export default function SavingsPage() {
               </li>
             ))}
           </ul>
-        </article>
+        </section>
       </section>
 
       {/* Add Savings Goal Modal */}
@@ -387,16 +389,16 @@ export default function SavingsPage() {
             >
               Target date
             </label>
-            <input
+            <DateField
               id="savings-goal-deadline"
-              type="date"
+              
               value={goalDeadlineISO}
               onChange={(e) => {
                 setGoalDeadlineISO(e.target.value);
                 if (goalError) setGoalError(null);
               }}
-              className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-            />
+              className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
           </div>
 
           <footer className="flex justify-end gap-gutter-sm pt-gutter-sm">

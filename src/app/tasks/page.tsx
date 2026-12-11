@@ -2,6 +2,9 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { Segmented } from "@/components/Segmented";
+import { DateField } from "@/components/DateTimeFields";
+import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { TaskPriority, TaskStatus, WorkspaceScope } from "@/lib/types";
@@ -140,29 +143,7 @@ export default function TasksPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-md">
-          <div
-            role="tablist"
-            aria-label="Task view"
-            className="inline-flex p-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
-          >
-            {(["List", "Board", "Today"] as TaskView[]).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={view === v}
-                onClick={() => setView(v)}
-                className={cn(
-                  "px-gutter-md py-gutter-xs rounded-full font-label text-label-md transition-all duration-150 ease-out active:scale-[0.98]",
-                  view === v
-                    ? "bg-light-surface-container-lowest dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface shadow-sm"
-                    : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
-                )}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
+          <Segmented kind="tabs" label="Task view" value={view} onChange={setView} options={["List", "Board", "Today"] as TaskView[]} />
 
           <button
             type="button"
@@ -200,16 +181,16 @@ export default function TasksPage() {
             <label htmlFor="task-quick-date" className="sr-only">
               Quick add due date
             </label>
-            <input
+            <DateField
               id="task-quick-date"
-              type="date"
+              
               value={quickDueDateISO}
               onChange={(e) => {
                 setQuickDueDateISO(e.target.value);
                 if (quickError) setQuickError("");
               }}
-              className="px-3 py-2.5 rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-body-sm font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
-            />
+              className="px-3 py-2.5 rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary"
+/>
             <button
               type="submit"
               className="px-gutter-lg py-2.5 rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-all duration-150 ease-out active:scale-[0.98] shrink-0"
@@ -384,7 +365,7 @@ export default function TasksPage() {
                 >
                   Status
                 </label>
-                <select
+                <Select
                   id="task-detail-status"
                   value={selectedTask.status}
                   onChange={(e) =>
@@ -397,7 +378,7 @@ export default function TasksPage() {
                   <option value="To do">To do</option>
                   <option value="In progress">In progress</option>
                   <option value="Done">Done</option>
-                </select>
+                </Select>
               </div>
 
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -501,16 +482,16 @@ export default function TasksPage() {
               >
                 Due date
               </label>
-              <input
+              <DateField
                 id="task-modal-date"
-                type="date"
+                
                 value={modalDueDateISO}
                 onChange={(e) => {
                   setModalDueDateISO(e.target.value);
                   if (modalError) setModalError("");
                 }}
-                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm font-mono text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
-              />
+                className="px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"
+/>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -520,7 +501,7 @@ export default function TasksPage() {
               >
                 Priority
               </label>
-              <select
+              <Select
                 id="task-modal-priority"
                 value={modalPriority}
                 onChange={(e) => setModalPriority(e.target.value as TaskPriority)}
@@ -529,7 +510,7 @@ export default function TasksPage() {
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
                 <option value="Low">Low</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -541,7 +522,7 @@ export default function TasksPage() {
               >
                 Category
               </label>
-              <select
+              <Select
                 id="task-modal-category"
                 value={modalCategory}
                 onChange={(e) => setModalCategory(e.target.value)}
@@ -552,7 +533,7 @@ export default function TasksPage() {
                 <option value="Finance">Finance</option>
                 <option value="Health">Health</option>
                 <option value="Spiritual">Spiritual</option>
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-col gap-1">
@@ -562,7 +543,7 @@ export default function TasksPage() {
               >
                 Scope
               </label>
-              <select
+              <Select
                 id="task-modal-scope"
                 value={modalScope}
                 onChange={(e) => setModalScope(e.target.value as WorkspaceScope)}
@@ -570,7 +551,7 @@ export default function TasksPage() {
               >
                 <option value="personal">Personal</option>
                 <option value="work">Work</option>
-              </select>
+              </Select>
             </div>
           </div>
 
