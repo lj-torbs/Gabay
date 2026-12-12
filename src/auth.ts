@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { authConfig } from "@/auth.config";
 import { fakeVerify, verifyPassword } from "@/server/crypto";
+import { consumeSecondFactor } from "@/server/two-factor";
 import { clearRateLimit, rateLimit } from "@/server/rate-limit";
 import { audit, clientIp } from "@/server/http";
 
@@ -28,12 +29,23 @@ class EmailNotVerified extends CredentialsSignin {
   code = "email_not_verified";
 }
 
+/** Right password, account has 2FA, and no code was sent yet. */
+class TwoFactorRequired extends CredentialsSignin {
+  code = "two_factor_required";
+}
+
+/** Right password, wrong or reused 2FA code. Only reachable after the password checks out. */
+class TwoFactorInvalid extends CredentialsSignin {
+  code = "two_factor_invalid";
+}
+
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().min(1).max(128),
+  code: z.string().trim().max(40).optional(),
 });
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -41,11 +53,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Google,
     Credentials({
-      credentials: { email: {}, password: {} },
+      credentials: { email: {}, password: {}, code: {} },
       async authorize(raw, request) {
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
-        const { email, password } = parsed.data;
+        const { email, password, code } = parsed.data;
         const ip = clientIp(request);
 
         // Throttle by account and by address so neither guessing one account
@@ -70,7 +82,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const ok = await verifyPassword(password, user.passwordHash);
-        if (!ok) {
+        // Wrong passwords and wrong 2FA codes share one counter and one lockout.
+        const recordFailure = async (event: string) => {
           const failures = user.failedLogins + 1;
           const lock = failures >= MAX_FAILURES;
           await db
@@ -80,17 +93,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               lockedUntil: lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : user.lockedUntil,
             })
             .where(eq(users.id, user.id));
-          await audit(lock ? "login.lockout" : "login.failed", request, user.id);
+          await audit(lock ? "login.lockout" : event, request, user.id);
+        };
+        if (!ok) {
+          await recordFailure("login.failed");
           return null;
         }
 
-        await db.update(users).set({ failedLogins: 0, lockedUntil: null }).where(eq(users.id, user.id));
-        await clearRateLimit(`login:email:${email}`);
-        // Only reached with the correct password, so this tells nobody else anything.
+        // Unconfirmed email, then second factor. Both are only revealed after the
+        // password is right, so neither tells a stranger anything.
         if (!user.emailVerifiedAt) {
           await audit("login.unverified", request, user.id);
           throw new EmailNotVerified();
         }
+        if (user.totpEnabledAt) {
+          if (!code) throw new TwoFactorRequired();
+          const used = await consumeSecondFactor(user, code);
+          if (!used) {
+            await recordFailure("login.2fa.failed");
+            throw new TwoFactorInvalid();
+          }
+          if (used === "backup") await audit("login.2fa.backup-used", request, user.id);
+        }
+
+        await db.update(users).set({ failedLogins: 0, lockedUntil: null }).where(eq(users.id, user.id));
+        await clearRateLimit(`login:email:${email}`);
         await audit("login.success", request, user.id);
         return { id: user.id, email: user.email, name: user.name };
       },

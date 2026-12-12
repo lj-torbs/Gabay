@@ -70,6 +70,9 @@ export interface SessionUser {
   email: string;
   name: string;
   hasPassword: boolean;
+  twoFactor: boolean;
+  /** Unused backup codes left (only meaningful when twoFactor is on). */
+  backupCodesRemaining?: number;
 }
 
 export async function fetchMe(): Promise<SessionUser | null> {

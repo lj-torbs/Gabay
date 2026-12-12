@@ -1755,6 +1755,8 @@ export interface GabayContextValue {
   acceptImport: () => Promise<void>;
   declineImport: () => void;
   signOutUser: () => Promise<void>;
+  /** Re-reads the signed-in user (e.g. after turning two-factor on). */
+  refreshSession: () => Promise<void>;
 
   // Export & Reset
   exportJson: () => void;
@@ -1933,6 +1935,15 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
       await authSignOut({ redirect: false });
     } finally {
       hardNavigate("/auth");
+    }
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const user = await fetchMe();
+      if (user) setSession({ status: "ready", user });
+    } catch {
+      // Keep showing what we have; the next navigation will retry.
     }
   }, []);
 
@@ -3265,6 +3276,7 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
     acceptImport,
     declineImport,
     signOutUser,
+    refreshSession,
     exportJson,
     exportCsv,
     exportExcel,

@@ -18,6 +18,11 @@ export const users = pgTable("users", {
   googleSub: text("google_sub").unique(),
   /** Set once the owner proves they control the address (email link or Google). */
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  /** AES-256-GCM ciphertext of the TOTP secret (see server/crypto.ts). Pending until totpEnabledAt is set. */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
+  /** Last accepted 30-second step, so a code can't be used twice. */
+  totpLastStep: integer("totp_last_step"),
   /** Bumped on password change / "sign out everywhere" so old JWTs stop working. */
   tokenVersion: integer("token_version").notNull().default(0),
   failedLogins: integer("failed_logins").notNull().default(0),
@@ -85,4 +90,19 @@ export const authTokens = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("auth_tokens_user_idx").on(t.userId, t.kind)]
+);
+
+/** One-time recovery codes for 2FA. Only a hash is stored; shown to the user once. */
+export const backupCodes = pgTable(
+  "backup_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("backup_codes_user_idx").on(t.userId)]
 );

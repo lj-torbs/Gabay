@@ -72,3 +72,17 @@ export function passwordChangedMail(to: string, name: string): Mail {
   ]);
   return { to, subject: "Your Gabay password was changed", ...body };
 }
+
+export function twoFactorChangedMail(to: string, name: string, enabled: boolean): Mail {
+  const body = layout(enabled ? "Two-factor sign-in turned on" : "Two-factor sign-in turned off", [
+    enabled
+      ? `Hi ${name}, two-factor authentication was just turned on for your Gabay account. From now on, signing in with your password also needs a code from your authenticator app.`
+      : `Hi ${name}, two-factor authentication was just turned off for your Gabay account. Signing in now needs only your password.`,
+    "If this was you, nothing more to do. If it wasn't, reset your password right away from the sign-in page and turn two-factor back on.",
+  ]);
+  return {
+    to,
+    subject: enabled ? "Two-factor sign-in turned on for Gabay" : "Two-factor sign-in turned off for Gabay",
+    ...body,
+  };
+}

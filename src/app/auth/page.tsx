@@ -7,7 +7,7 @@ import { cn, hardNavigate } from "@/lib/utils";
 import { signIn } from "next-auth/react";
 import { startGoogleSignIn } from "@/lib/google-auth";
 
-type AuthMode = "login" | "signup" | "forgot" | "check-email";
+type AuthMode = "login" | "signup" | "forgot" | "check-email" | "two-factor";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -68,6 +68,8 @@ export default function AuthPage() {
   const [signupError, setSignupError] = useState<string | null>(null);
 
   // Forgot password / email confirmation state
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotError, setForgotError] = useState<string | null>(null);
   const [forgotSent, setForgotSent] = useState(false);
@@ -89,6 +91,7 @@ export default function AuthPage() {
     setLoginError(null);
     setSignupError(null);
     setForgotError(null);
+    setTwoFactorError(null);
   };
 
   const mascotMood: MascotMood =
@@ -132,11 +135,44 @@ export default function AuthPage() {
 
   const signInWithPassword = async (
     email: string,
-    password: string
-  ): Promise<"ok" | "unverified" | "failed"> => {
-    const res = await signIn("credentials", { email, password, redirect: false });
+    password: string,
+    code?: string
+  ): Promise<"ok" | "unverified" | "two_factor" | "bad_code" | "failed"> => {
+    const res = await signIn("credentials", { email, password, code: code ?? "", redirect: false });
     if (res?.code === "email_not_verified") return "unverified";
+    if (res?.code === "two_factor_required") return "two_factor";
+    if (res?.code === "two_factor_invalid") return "bad_code";
     return res && !res.error ? "ok" : "failed";
+  };
+
+  const handleTwoFactorSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const code = twoFactorCode.trim();
+    if (!code) {
+      setTwoFactorError("Enter the code from your authenticator app.");
+      return;
+    }
+    setTwoFactorError(null);
+    setBusy(true);
+    try {
+      const result = await signInWithPassword(loginEmail.trim(), loginPassword, code);
+      if (result === "ok") {
+        setStatusMessage("Signed in. Opening your workspace...");
+        hardNavigate(safeNext());
+        return;
+      }
+      setTwoFactorCode("");
+      setTwoFactorError(
+        result === "bad_code"
+          ? "That code didn't work. Wait for a fresh code from your app, or use a backup code."
+          : "Too many attempts. Wait a few minutes, then sign in again."
+      );
+    } catch {
+      setTwoFactorError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const showCheckEmail = (email: string, fromLogin: boolean) => {
@@ -226,6 +262,13 @@ export default function AuthPage() {
       }
       if (result === "unverified") {
         showCheckEmail(cleanEmail, true);
+        return;
+      }
+      if (result === "two_factor") {
+        setFocusedField("none");
+        setTwoFactorCode("");
+        setTwoFactorError(null);
+        setMode("two-factor");
         return;
       }
       // Same message whether the email is unknown, the password is wrong or the
@@ -653,7 +696,61 @@ export default function AuthPage() {
             ) : (
               /* FORGOT PASSWORD / CHECK EMAIL CARDS */
               <section className={cn(CLAY_CARD_CLASS, "p-gutter-xl flex flex-col gap-gutter-base animate-gabay-modal")}>
-                {mode === "check-email" ? (
+                {mode === "two-factor" ? (
+                  <form onSubmit={handleTwoFactorSubmit} noValidate className="flex flex-col gap-gutter-base">
+                    <div className="w-12 h-12 rounded-2xl bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                      <span className="material-symbols-outlined" aria-hidden="true">shield_lock</span>
+                    </div>
+                    <div>
+                      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                        Two-factor code
+                      </h1>
+                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                        Open your authenticator app and enter the 6-digit code for Gabay. Lost your phone? Use one of your backup codes instead.
+                      </p>
+                    </div>
+                    {twoFactorError && (
+                      <p role="alert" className="p-gutter-sm rounded-2xl bg-danger-soft text-on-danger-soft font-body text-body-sm">
+                        {twoFactorError}
+                      </p>
+                    )}
+                    <div>
+                      <label htmlFor="two-factor-code" className="font-label text-label-md block mb-1">
+                        Code
+                      </label>
+                      <input
+                        id="two-factor-code"
+                        type="text"
+                        inputMode="text"
+                        autoComplete="one-time-code"
+                        autoFocus
+                        maxLength={14}
+                        value={twoFactorCode}
+                        onChange={(e) => {
+                          setTwoFactorCode(e.target.value);
+                          if (twoFactorError) setTwoFactorError(null);
+                        }}
+                        placeholder="123456"
+                        className={cn(CLAY_INPUT_CLASS, "tracking-[0.3em] text-center font-mono")}
+                      />
+                    </div>
+                    <button type="submit" disabled={busy} className={cn(CLAY_PRIMARY_BTN_CLASS, "disabled:opacity-70")}>
+                      {busy ? "Checking..." : "Verify and sign in"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("login");
+                        setLoginPassword("");
+                        setTwoFactorCode("");
+                        setTwoFactorError(null);
+                      }}
+                      className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      Back to log in
+                    </button>
+                  </form>
+                ) : mode === "check-email" ? (
                   <div className="flex flex-col gap-gutter-base">
                     <div className="w-12 h-12 rounded-2xl bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
                       <span className="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>

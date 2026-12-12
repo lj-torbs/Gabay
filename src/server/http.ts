@@ -65,6 +65,7 @@ export interface SessionUser {
   email: string;
   name: string;
   hasPassword: boolean;
+  twoFactor: boolean;
 }
 
 /** Resolves the signed-in user from the session cookie and re-checks it against the DB. */
@@ -76,7 +77,7 @@ export async function requireUser(): Promise<SessionUser> {
   const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
   // A bumped tokenVersion (password change, "sign out everywhere") kills old sessions.
   if (!user || user.tokenVersion !== version) throw new ApiError(401, "Please sign in.");
-  return { id: user.id, email: user.email, name: user.name, hasPassword: !!user.passwordHash };
+  return { id: user.id, email: user.email, name: user.name, hasPassword: !!user.passwordHash, twoFactor: !!user.totpEnabledAt };
 }
 
 export async function audit(event: string, req: Request | null, userId?: string | null): Promise<void> {

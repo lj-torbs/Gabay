@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useGabay } from "@/lib/store";
 import { cn, hardNavigate } from "@/lib/utils";
+import { TwoFactorSettings } from "@/components/TwoFactorSettings";
 
 const CARD =
   "bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md";
@@ -147,6 +148,8 @@ export function AccountSecurity() {
           </div>
         </form>
       )}
+
+      <TwoFactorSettings />
 
       <div className="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
         {panel !== "delete" ? (

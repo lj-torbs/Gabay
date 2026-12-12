@@ -15,6 +15,13 @@
       "when": 1797080536097,
       "tag": "0001_broad_purple_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797081337557,
+      "tag": "0002_condemned_chameleon",
+      "breakpoints": true
     }
   ]
 }
