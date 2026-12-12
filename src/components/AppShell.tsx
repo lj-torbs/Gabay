@@ -30,7 +30,7 @@ const InsideShellContext = createContext(false);
 
 export function PersistentAppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (pathname === "/auth") {
+  if (pathname === "/auth" || pathname?.startsWith("/auth/")) {
     return <>{children}</>;
   }
   return (

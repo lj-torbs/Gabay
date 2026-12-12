@@ -4,6 +4,9 @@ import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/server/crypto";
+import { passwordChangedMail } from "@/server/email-templates";
+import { queueMail } from "@/server/mail-queue";
+import { emailConfigured } from "@/server/mailer";
 import { ApiError, audit, readJson, requireUser, route } from "@/server/http";
 import { passwordProblem } from "@/server/password-policy";
 import { rateLimit } from "@/server/rate-limit";
@@ -40,5 +43,6 @@ export const POST = route(async (req) => {
     })
     .where(eq(users.id, user.id));
   await audit("password.changed", req, user.id);
+  if (emailConfigured()) queueMail(req, user.id, passwordChangedMail(row.email, row.name));
   return NextResponse.json({ ok: true });
 });

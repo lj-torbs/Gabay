@@ -6,9 +6,12 @@ const { auth } = NextAuth(authConfig);
 
 // Pages anyone may open. Everything else needs a valid session cookie.
 const PUBLIC_PAGES = new Set(["/auth"]);
+// Landing pages for email links. Open to everyone, signed in or not.
+const EMAIL_LINK_PAGES = new Set(["/auth/verify", "/auth/reset"]);
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+  if (EMAIL_LINK_PAGES.has(pathname)) return NextResponse.next();
   if (PUBLIC_PAGES.has(pathname)) {
     // Already signed in? No reason to show the sign-in page.
     if (req.auth) return NextResponse.redirect(new URL("/", req.nextUrl));

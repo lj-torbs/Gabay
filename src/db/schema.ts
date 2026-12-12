@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   /** scrypt hash, or null for Google-only accounts. */
   passwordHash: text("password_hash"),
   googleSub: text("google_sub").unique(),
+  /** Set once the owner proves they control the address (email link or Google). */
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   /** Bumped on password change / "sign out everywhere" so old JWTs stop working. */
   tokenVersion: integer("token_version").notNull().default(0),
   failedLogins: integer("failed_logins").notNull().default(0),
@@ -62,4 +64,25 @@ export const auditLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("audit_log_user_idx").on(t.userId, t.createdAt)]
+);
+
+/**
+ * Single-use links sent by email. Only a SHA-256 hash of the token is stored, so a
+ * database leak does not hand out working links.
+ */
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** "verify" (confirm email) or "reset" (forgotten password). */
+    kind: text("kind").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("auth_tokens_user_idx").on(t.userId, t.kind)]
 );

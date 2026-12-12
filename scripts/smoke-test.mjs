@@ -1,6 +1,7 @@
 // End-to-end check of the auth and data API against a running dev server.
 //   node --env-file=.env.local scripts/smoke-test.mjs [http://localhost:3000]
 // Creates throwaway accounts with random emails, then deletes them.
+// Needs Mailpit (npm run db:up) to read the emails the app sends.
 import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 
@@ -38,12 +39,36 @@ class Client {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: form,
     });
+    this.lastCode = null;
+    try {
+      this.lastCode = new URL(res.headers.get("location")).searchParams.get("code");
+    } catch {}
     return this.jar.has("authjs.session-token") || this.jar.has("__Secure-authjs.session-token") ? "ok" : `no-session(${res.status})`;
   }
 }
 
+const MAIL = process.env.MAILPIT_URL ?? "http://127.0.0.1:8025";
+const clearMail = (addr) => fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent("to:" + addr)}`, { method: "DELETE" });
+/** Waits for a message to `addr`; returns { subject, text } or null if none arrives. */
+async function waitMail(addr, ms = 8000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const found = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent("to:" + addr)}`)).json();
+    if (found.messages?.length) {
+      const msg = await (await fetch(`${MAIL}/api/v1/message/${found.messages[0].ID}`)).json();
+      return { subject: msg.Subject, text: msg.Text };
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return null;
+}
+const tokenIn = (mail) => mail?.text.match(/#token=([A-Za-z0-9_-]+)/)?.[1];
+const link = (mail) => mail?.text.match(/https?:\/\/\S+/)?.[0];
+
 const email = `smoke-${randomBytes(4).toString("hex")}@example.com`;
 const email2 = `smoke-${randomBytes(4).toString("hex")}@example.com`;
+const email3 = `smoke-${randomBytes(4).toString("hex")}@example.com`;
+const email4 = `smoke-${randomBytes(4).toString("hex")}@example.com`;
 const password = `Pw-${randomBytes(9).toString("base64url")}`;
 const sql = postgres(process.env.DATABASE_URL);
 
@@ -53,12 +78,56 @@ try {
 
   let r = await a.json("/api/register", "POST", { name: "Smoke A", email, password: "short" });
   check("weak password rejected", r.status === 400);
+  await sql`delete from rate_limits where key ~ '^(login|register|forgot|resend|verify|reset|write|password|delete):'`;
+  for (const addr of [email, email2, email3, email4]) await clearMail(addr);
+
   r = await a.json("/api/register", "POST", { name: "Smoke A", email, password });
-  check("register ok", r.status === 201);
-  r = await a.json("/api/register", "POST", { name: "Smoke A", email, password });
-  check("duplicate email rejected", r.status === 409);
+  const freshBody = JSON.stringify(await r.json());
+  check("register accepted (pending)", r.status === 202);
+  const mailA = await waitMail(email);
+  check("verification email sent", !!mailA && /confirm/i.test(mailA.subject) && !!tokenIn(mailA));
+  check("verification link points at the app", link(mailA)?.startsWith(BASE + "/auth/verify#token="));
+  check("unverified login refused with a distinct code", (await a.login(email, password)) !== "ok" && a.lastCode === "email_not_verified");
+  check("wrong password on unverified account is a generic failure", (await new Client().login(email, "Wrong-Pass-123!")) !== "ok");
+  r = await a.json("/api/verify", "POST", { token: "x".repeat(43) });
+  check("bad verification token rejected", r.status === 400);
+  r = await a.json("/api/verify", "POST", { token: tokenIn(mailA) });
+  check("verification token accepted", r.status === 200);
+  r = await a.json("/api/verify", "POST", { token: tokenIn(mailA) });
+  check("verification token is single-use", r.status === 400);
+  const [vrow] = await sql`select email_verified_at from users where email = ${email}`;
+  check("account marked verified", !!vrow.email_verified_at);
+  const [hashed] = await sql`select token_hash from auth_tokens where user_id = (select id from users where email = ${email})`;
+  check("raw token is not stored", !hashed || hashed.token_hash !== tokenIn(mailA));
+
+  // Same answer for an address that already has an account; the owner gets told by email.
+  await clearMail(email);
+  r = await a.json("/api/register", "POST", { name: "Someone", email, password: "Different-Pass-99!" });
+  check("duplicate sign-up looks identical to a fresh one", r.status === 202 && JSON.stringify(await r.json()) === freshBody);
+  const dupMail = await waitMail(email);
+  check("owner is emailed about the duplicate sign-up", !!dupMail && /already have/i.test(dupMail.subject) && !tokenIn(dupMail));
+
   r = await b.json("/api/register", "POST", { name: "Smoke B", email: email2, password });
-  check("second account registered", r.status === 201);
+  check("second account registered", r.status === 202);
+  r = await b.json("/api/verify", "POST", { token: tokenIn(await waitMail(email2)) });
+  check("second account verified", r.status === 200);
+
+  // Resend replaces the earlier link.
+  r = await a.json("/api/register", "POST", { name: "Smoke C", email: email3, password });
+  const mailC1 = await waitMail(email3);
+  await clearMail(email3);
+  r = await a.json("/api/verify/resend", "POST", { email: email3 });
+  check("resend accepted", r.status === 202);
+  const mailC2 = await waitMail(email3);
+  check("resend sends a new link", !!mailC2 && tokenIn(mailC2) !== tokenIn(mailC1));
+  r = await a.json("/api/verify", "POST", { token: tokenIn(mailC1) });
+  check("older link stops working after a resend", r.status === 400);
+  r = await a.json("/api/verify", "POST", { token: tokenIn(mailC2) });
+  check("newest link works", r.status === 200);
+  await clearMail(email4);
+  r = await a.json("/api/verify/resend", "POST", { email: "nobody-" + email4 });
+  check("resend for unknown address answers the same", r.status === 202);
+  check("no email for unknown address", (await waitMail("nobody-" + email4, 1500)) === null);
 
   r = await a.fetch("/api/data");
   check("data requires session", r.status === 401);
@@ -119,15 +188,51 @@ try {
   check("login with new password", (await a2.login(email, "Another-Good-Pass-1")) === "ok");
   r = await a2.fetch("/api/account/export");
   check("export includes data", r.status === 200 && (await r.json()).modules.tasks?.[0]?.notes === "secret note");
-  r = await a2.json("/api/account", "DELETE", { confirmEmail: "wrong@example.com", password: "Another-Good-Pass-1" });
+  // Forgot / reset
+  await clearMail(email);
+  r = await new Client().json("/api/password/forgot", "POST", { email });
+  const forgotKnown = JSON.stringify(await r.json());
+  check("forgot accepted", r.status === 202);
+  r = await new Client().json("/api/password/forgot", "POST", { email: "nobody-" + email });
+  check("forgot for unknown address answers identically", r.status === 202 && JSON.stringify(await r.json()) === forgotKnown);
+  check("no reset email for unknown address", (await waitMail("nobody-" + email, 1500)) === null);
+  const resetMail = await waitMail(email);
+  check("reset email sent", !!resetMail && /reset/i.test(resetMail.subject) && link(resetMail)?.startsWith(BASE + "/auth/reset#token="));
+  const resetToken = tokenIn(resetMail);
+  r = await a.json("/api/password/reset", "POST", { token: resetToken, password: "password1234" });
+  check("weak password refused on reset", r.status === 400);
+  await clearMail(email);
+  r = await a.json("/api/password/reset", "POST", { token: resetToken, password: "Harbor-Lantern-47-Quiet" });
+  check("weak attempt did not burn the link; reset works", r.status === 200);
+  const changedMail = await waitMail(email);
+  check("owner is told the password changed", !!changedMail && /changed/i.test(changedMail.subject));
+  r = await a.json("/api/password/reset", "POST", { token: resetToken, password: "Another-Harbor-Pass-88" });
+  check("reset link is single-use", r.status === 400);
+  check("reset signs out existing sessions", (await a2.fetch("/api/data")).status === 401);
+  check("old password no longer works", (await new Client().login(email, "Another-Good-Pass-1")) !== "ok");
+  const a3 = new Client();
+  check("new password works", (await a3.login(email, "Harbor-Lantern-47-Quiet")) === "ok");
+
+  // Reset proves ownership of the address, so it also verifies an unconfirmed account.
+  r = await a.json("/api/register", "POST", { name: "Smoke D", email: email4, password });
+  await waitMail(email4);
+  await clearMail(email4);
+  await a.json("/api/password/forgot", "POST", { email: email4 });
+  r = await a.json("/api/password/reset", "POST", { token: tokenIn(await waitMail(email4)), password: "Quiet-Orchard-Pass-55" });
+  check("reset on an unconfirmed account works", r.status === 200);
+  check("...and lets it sign in", (await new Client().login(email4, "Quiet-Orchard-Pass-55")) === "ok");
+
+  a2.jar = a3.jar;
+  r = await a2.json("/api/account", "DELETE", { confirmEmail: "wrong@example.com", password: "Harbor-Lantern-47-Quiet" });
   check("delete needs matching email", r.status === 400);
-  r = await a2.json("/api/account", "DELETE", { confirmEmail: email, password: "Another-Good-Pass-1" });
+  r = await a2.json("/api/account", "DELETE", { confirmEmail: email, password: "Harbor-Lantern-47-Quiet" });
   check("account deleted", r.status === 200);
   const [left] = await sql`select count(*)::int as n from user_data where module = 'tasks' and user_id not in (select id from users)`;
   check("no orphaned data left", left.n === 0);
 } finally {
-  await sql`delete from users where email in (${email}, ${email2})`;
-  await sql`delete from rate_limits where key like 'login:%' or key like 'register:%' or key like 'write:%' or key like 'password:%' or key like 'delete:%'`;
+  await sql`delete from users where email in (${email}, ${email2}, ${email3}, ${email4})`;
+  await sql`delete from rate_limits where key ~ '^(login|register|forgot|resend|verify|reset|write|password|delete):'`;
+  for (const addr of [email, email2, email3, email4, "nobody-" + email, "nobody-" + email4]) await clearMail(addr).catch(() => {});
   await sql.end();
 }
 console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);

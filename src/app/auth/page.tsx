@@ -7,7 +7,7 @@ import { cn, hardNavigate } from "@/lib/utils";
 import { signIn } from "next-auth/react";
 import { startGoogleSignIn } from "@/lib/google-auth";
 
-type AuthMode = "login" | "signup" | "forgot";
+type AuthMode = "login" | "signup" | "forgot" | "check-email";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -67,12 +67,28 @@ export default function AuthPage() {
   const [signupPassword, setSignupPassword] = useState("");
   const [signupError, setSignupError] = useState<string | null>(null);
 
+  // Forgot password / email confirmation state
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [forgotSent, setForgotSent] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [needsVerifyNote, setNeedsVerifyNote] = useState(false);
+  const [resendNote, setResendNote] = useState<string | null>(null);
+  const [resendWait, setResendWait] = useState(0);
+
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [kikoTapped, setKikoTapped] = useState(false);
+
+  useEffect(() => {
+    if (resendWait <= 0) return;
+    const t = setTimeout(() => setResendWait((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendWait]);
 
   const clearAllErrors = () => {
     setLoginError(null);
     setSignupError(null);
+    setForgotError(null);
   };
 
   const mascotMood: MascotMood =
@@ -114,9 +130,76 @@ export default function AuthPage() {
     setLook({ x: 0, y: 0 });
   };
 
-  const signInWithPassword = async (email: string, password: string): Promise<boolean> => {
+  const signInWithPassword = async (
+    email: string,
+    password: string
+  ): Promise<"ok" | "unverified" | "failed"> => {
     const res = await signIn("credentials", { email, password, redirect: false });
-    return !!res && !res.error;
+    if (res?.code === "email_not_verified") return "unverified";
+    return res && !res.error ? "ok" : "failed";
+  };
+
+  const showCheckEmail = (email: string, fromLogin: boolean) => {
+    setFocusedField("none");
+    setPendingEmail(email);
+    setNeedsVerifyNote(fromLogin);
+    setResendNote(null);
+    setResendWait(fromLogin ? 0 : 30);
+    setMode("check-email");
+  };
+
+  const handleResend = async () => {
+    if (resendWait > 0 || busy) return;
+    setBusy(true);
+    setResendNote(null);
+    try {
+      const res = await fetch("/api/verify/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingEmail }),
+      });
+      if (res.ok) {
+        setResendNote("If that address is waiting for confirmation, a new link is on its way.");
+        setResendWait(30);
+      } else {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setResendNote(body?.error ?? "Couldn't send the email. Try again later.");
+      }
+    } catch {
+      setResendNote("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const clean = forgotEmail.trim();
+    if (!EMAIL_REGEX.test(clean)) {
+      setForgotError("Please enter a valid email address.");
+      return;
+    }
+    setForgotError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/password/forgot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean }),
+      });
+      if (res.ok) {
+        setFocusedField("none");
+        setForgotSent(true);
+        return;
+      }
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      setForgotError(body?.error ?? "Couldn't send the email. Try again later.");
+    } catch {
+      setForgotError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -134,10 +217,15 @@ export default function AuthPage() {
     setLoginError(null);
     setBusy(true);
     try {
-      if (await signInWithPassword(cleanEmail, loginPassword)) {
+      const result = await signInWithPassword(cleanEmail, loginPassword);
+      if (result === "ok") {
         setStatusMessage("Signed in. Opening your workspace...");
         // Full navigation so the app loads this account's data from scratch.
         hardNavigate(safeNext());
+        return;
+      }
+      if (result === "unverified") {
+        showCheckEmail(cleanEmail, true);
         return;
       }
       // Same message whether the email is unknown, the password is wrong or the
@@ -180,12 +268,7 @@ export default function AuthPage() {
         setSignupError(body?.error ?? "Couldn't create the account. Try again.");
         return;
       }
-      if (await signInWithPassword(cleanEmail, signupPassword)) {
-        setStatusMessage("Account created. Opening your workspace...");
-        hardNavigate("/");
-        return;
-      }
-      setSignupError("Account created, but signing in failed. Try signing in from the login side.");
+      showCheckEmail(cleanEmail, false);
     } catch {
       setSignupError("Couldn't reach the server. Check your connection and try again.");
     } finally {
@@ -421,6 +504,8 @@ export default function AuthPage() {
                             tabIndex={isFlippedToSignup ? -1 : 0}
                             onClick={() => {
                               setMode("forgot");
+                              setForgotSent(false);
+                              if (!forgotEmail) setForgotEmail(loginEmail.trim());
                               setStatusMessage(null);
                               clearAllErrors();
                             }}
@@ -566,28 +651,117 @@ export default function AuthPage() {
                 </section>
               </div>
             ) : (
-              /* FORGOT PASSWORD CARD */
+              /* FORGOT PASSWORD / CHECK EMAIL CARDS */
               <section className={cn(CLAY_CARD_CLASS, "p-gutter-xl flex flex-col gap-gutter-base animate-gabay-modal")}>
-                <div className="flex flex-col gap-gutter-base">
-                  <div>
-                    <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                      Forgot your password?
-                    </h1>
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                      Reset by email isn&apos;t available yet because no email service is connected. If this
-                      email is linked to Google, use Continue with Google. That signs you in without a password.
-                    </p>
+                {mode === "check-email" ? (
+                  <div className="flex flex-col gap-gutter-base">
+                    <div className="w-12 h-12 rounded-2xl bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                      <span className="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>
+                    </div>
+                    <div>
+                      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                        {needsVerifyNote ? "Confirm your email to sign in" : "Check your email"}
+                      </h1>
+                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                        {needsVerifyNote
+                          ? "Your password is right, but this address hasn't been confirmed yet. "
+                          : "We're sending a confirmation link to "}
+                        <strong className="break-all">{pendingEmail}</strong>
+                        {needsVerifyNote ? ". Open the link in the email we sent, or request a new one." : ". Open it to finish creating your account. It expires in 24 hours."}
+                      </p>
+                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-2">
+                        Nothing yet? Check your spam folder.
+                      </p>
+                    </div>
+                    {resendNote && (
+                      <p role="status" className="p-gutter-sm rounded-2xl bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-body text-body-sm">
+                        {resendNote}
+                      </p>
+                    )}
+                    <button type="button" onClick={handleResend} disabled={busy || resendWait > 0} className={cn(CLAY_PRIMARY_BTN_CLASS, "disabled:opacity-70")}>
+                      {resendWait > 0 ? `Send again in ${resendWait}s` : needsVerifyNote ? "Send a new link" : "Resend email"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("login");
+                        setResendNote(null);
+                      }}
+                      className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      Back to log in
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("login");
-                    }}
-                    className={CLAY_PRIMARY_BTN_CLASS}
-                  >
-                    Back to log in
-                  </button>
-                </div>
+                ) : forgotSent ? (
+                  <div className="flex flex-col gap-gutter-base">
+                    <div className="w-12 h-12 rounded-2xl bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                      <span className="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+                    </div>
+                    <div>
+                      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                        Check your email
+                      </h1>
+                      <p role="status" className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                        If <strong className="break-all">{forgotEmail.trim()}</strong> has a Gabay account, a reset link is on its way. It works once and expires in 1 hour.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("login");
+                        setForgotSent(false);
+                      }}
+                      className={CLAY_PRIMARY_BTN_CLASS}
+                    >
+                      Back to log in
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleForgotSubmit} noValidate className="flex flex-col gap-gutter-base">
+                    <div>
+                      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                        Forgot your password?
+                      </h1>
+                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                        Enter your email and we&apos;ll send a link to choose a new one.
+                      </p>
+                    </div>
+                    {forgotError && (
+                      <p role="alert" className="p-gutter-sm rounded-2xl bg-danger-soft text-on-danger-soft font-body text-body-sm">
+                        {forgotError}
+                      </p>
+                    )}
+                    <div>
+                      <label htmlFor="forgot-email" className="font-label text-label-md block mb-1">
+                        Email address
+                      </label>
+                      <input
+                        id="forgot-email"
+                        type="email"
+                        autoComplete="email"
+                        value={forgotEmail}
+                        onFocus={() => setFocusedField("text")}
+                        onBlur={() => setFocusedField("none")}
+                        onChange={(e) => {
+                          setForgotEmail(e.target.value);
+                          if (forgotError) setForgotError(null);
+                        }}
+                        placeholder="name@example.com"
+                        className={CLAY_INPUT_CLASS}
+                      />
+                    </div>
+                    <button type="submit" disabled={busy} className={cn(CLAY_PRIMARY_BTN_CLASS, "disabled:opacity-70")}>
+                      {busy ? "Sending..." : "Send reset link"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode("login")}
+                      className="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      Back to log in
+                    </button>
+                  </form>
+                )}
 
                 <footer className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <span className="material-symbols-outlined text-body-md text-light-primary dark:text-dark-primary" aria-hidden="true">

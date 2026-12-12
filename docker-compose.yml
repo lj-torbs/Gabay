@@ -12,5 +12,13 @@ services:
       - "127.0.0.1:54329:5432"
     volumes:
       - gabay_pgdata:/var/lib/postgresql/data
+  # Local test mailbox: catches every email the app sends. Web UI at http://127.0.0.1:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: gabay-mail
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 volumes:
   gabay_pgdata:

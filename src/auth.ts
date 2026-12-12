@@ -1,4 +1,4 @@
-import NextAuth, { type DefaultSession } from "next-auth";
+import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { and, eq } from "drizzle-orm";
@@ -21,6 +21,11 @@ declare module "@auth/core/jwt" {
     uid?: string;
     tv?: number;
   }
+}
+
+/** Right password, but the email address hasn't been confirmed yet. */
+class EmailNotVerified extends CredentialsSignin {
+  code = "email_not_verified";
 }
 
 const MAX_FAILURES = 5;
@@ -81,6 +86,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         await db.update(users).set({ failedLogins: 0, lockedUntil: null }).where(eq(users.id, user.id));
         await clearRateLimit(`login:email:${email}`);
+        // Only reached with the correct password, so this tells nobody else anything.
+        if (!user.emailVerifiedAt) {
+          await audit("login.unverified", request, user.id);
+          throw new EmailNotVerified();
+        }
         await audit("login.success", request, user.id);
         return { id: user.id, email: user.email, name: user.name };
       },
@@ -100,23 +110,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!row) {
           const [byEmail] = await db.select().from(users).where(eq(users.email, email)).limit(1);
           if (byEmail) {
-            // Password sign-up has no email verification yet, so an existing password
-            // on this address may belong to someone else. Linking Google proves the
-            // real owner, and we drop the unverified password to close that gap.
+            // Google has verified this address. If the password account was never
+            // confirmed, its password may have been set by someone else, so drop it.
+            // A confirmed account keeps its password and simply gains Google sign-in.
+            const dropPassword = !byEmail.emailVerifiedAt && Boolean(byEmail.passwordHash);
             const [linked] = await db
               .update(users)
               .set({
                 googleSub: profile.sub,
-                passwordHash: null,
-                tokenVersion: byEmail.passwordHash ? byEmail.tokenVersion + 1 : byEmail.tokenVersion,
+                emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+                passwordHash: dropPassword ? null : byEmail.passwordHash,
+                tokenVersion: dropPassword ? byEmail.tokenVersion + 1 : byEmail.tokenVersion,
                 updatedAt: new Date(),
               })
               .where(and(eq(users.id, byEmail.id)))
               .returning();
             row = linked;
-            await audit(byEmail.passwordHash ? "google.linked.password-cleared" : "google.linked", null, row.id);
+            await audit(dropPassword ? "google.linked.password-cleared" : "google.linked", null, row.id);
           } else {
-            [row] = await db.insert(users).values({ email, name, googleSub: profile.sub }).returning();
+            [row] = await db
+              .insert(users)
+              .values({ email, name, googleSub: profile.sub, emailVerifiedAt: new Date() })
+              .returning();
             await audit("google.signup", null, row.id);
           }
         } else {
