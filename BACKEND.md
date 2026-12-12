@@ -98,7 +98,6 @@ Password accounts can turn on authenticator-app codes in **Settings → Account 
 
 ## Before going live
 
-1. Managed Postgres with TLS (`?sslmode=require`) and backups; a new `DATABASE_URL`.
-2. Production secrets: new `AUTH_SECRET`, new `DATA_ENCRYPTION_KEY` stored in a secrets manager.
-3. `AUTH_URL=https://your-domain`, add the redirect URI `https://your-domain/api/auth/callback/google` in Google Cloud, and publish the consent screen.
-4. Put your email provider's `SMTP_URL` and a verified-domain `EMAIL_FROM` in the production environment, and send a test sign-up to a real inbox.
+Follow **`DEPLOY.md`**. It covers both an Oracle Cloud VM (Docker, Caddy HTTPS, Postgres, backups) and Vercel with a hosted database, plus the shared prerequisites: a domain, an SMTP provider with SPF/DKIM, fresh secrets (and a separate copy of `DATA_ENCRYPTION_KEY`), and the Google redirect URI.
+
+The server refuses to start in production if a required setting is missing or malformed, and `GET /api/health` reports whether the database is reachable.

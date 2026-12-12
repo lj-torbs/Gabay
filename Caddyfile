@@ -1,0 +1,7 @@
+# Caddy gets and renews the HTTPS certificate for {$DOMAIN} by itself.
+# It also replaces any X-Forwarded-For sent by the client, which is what lets the app
+# trust that header for rate limiting (TRUST_PROXY=1).
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

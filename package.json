@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:up": "docker compose --env-file .env.local up -d --wait db mailpit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
+    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
+    "db:migrate:prod": "node scripts/migrate.mjs",
     "typecheck": "tsc --noEmit",
     "smoke": "node --env-file=.env.local scripts/smoke-test.mjs"
   },

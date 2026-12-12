@@ -1,0 +1,71 @@
+# Production stack for a single server (for example an Oracle Cloud VM):
+#   Caddy (automatic HTTPS)  ->  app  ->  Postgres
+# Only Caddy is reachable from the internet. Run with:
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+# See DEPLOY.md.
+name: gabay-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gabay
+      POSTGRES_DB: gabay
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gabay -d gabay"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Runs once per deploy and exits. The app only starts if it succeeds.
+  migrate:
+    build:
+      context: .
+      target: migrate
+    restart: "no"
+    environment:
+      DATABASE_URL: postgres://gabay:${DB_PASSWORD}@db:5432/gabay
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgres://gabay:${DB_PASSWORD}@db:5432/gabay
+      TRUST_PROXY: "1"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # No published ports: Caddy reaches it on the internal network.
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

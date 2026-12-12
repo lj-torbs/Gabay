@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env*
+*.md
+docker-compose*.yml
+Dockerfile
+.dockerignore
+.impeccable
+backups
+tsconfig.tsbuildinfo
+scripts/smoke-test.mjs
