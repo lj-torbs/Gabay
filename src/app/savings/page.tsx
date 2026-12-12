@@ -7,11 +7,28 @@ import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { SavingsGoal } from "@/lib/types";
 import {
+  ANCHOR_TODAY_ISO,
   cn,
   formatCurrency,
   formatFullDisplayDate,
   parseISODateUTC,
 } from "@/lib/utils";
+
+const GOAL_COLORS = [
+  "var(--color-module-finance)",
+  "var(--color-module-tasks)",
+  "var(--color-module-planner)",
+  "var(--color-module-health)",
+  "var(--color-module-spiritual)",
+  "var(--color-accent)",
+];
+
+function monthsUntil(deadlineISO: string): number {
+  const to = parseISODateUTC(deadlineISO);
+  const from = parseISODateUTC(ANCHOR_TODAY_ISO);
+  if (!to || !from) return 0;
+  return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
+}
 
 export default function SavingsPage() {
   const { state, addSavingsGoal, addSavingsContribution } = useGabay();
@@ -44,10 +61,13 @@ export default function SavingsPage() {
     [history]
   );
 
-  const growthPct =
-    totalSaved > 0
-      ? Math.round((recentContributed / Math.max(1, totalSaved - recentContributed)) * 100)
-      : 0;
+  const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+  const stillToSave = Math.max(0, totalTarget - totalSaved);
+  const goalRows = goals.map((g, i) => ({ goal: g, color: GOAL_COLORS[i % GOAL_COLORS.length] }));
+  const closest = [...goalRows]
+    .filter((r) => r.goal.saved < r.goal.target)
+    .sort((a, b) => b.goal.saved / b.goal.target - a.goal.saved / a.goal.target)
+    .slice(0, 4);
 
   const openGoalModal = () => {
     setGoalName("");
@@ -118,7 +138,7 @@ export default function SavingsPage() {
       <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-base">
         <div className="flex flex-col gap-gutter-xs">
           <div className="flex items-center gap-gutter-sm">
-            <span className="w-8 h-8 rounded-md bg-module-finance-soft text-on-module-finance-soft inline-flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-module-finance text-white inline-flex items-center justify-center">
               <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                 savings
               </span>
@@ -128,7 +148,7 @@ export default function SavingsPage() {
             </h1>
           </div>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Total saved {formatCurrency(totalSaved)} of {formatCurrency(totalTarget)} across {goals.length} goals.
+            {goals.length} {goals.length === 1 ? "goal" : "goals"} in progress.
           </p>
         </div>
 
@@ -144,62 +164,118 @@ export default function SavingsPage() {
         </button>
       </section>
 
-      {/* Savings Goal Cards with Progress Rings */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-        {goals.map((goal) => {
-          const pct =
-            goal.target > 0
-              ? Math.min(100, Math.round((goal.saved / goal.target) * 100))
-              : 0;
-          const circ = 201;
-          const offset = circ - (circ * pct) / 100;
+      {/* Lead surface */}
+      <section
+        aria-label="Savings overview"
+        className="relative overflow-hidden rounded-2xl bg-hero text-white p-gutter-xl flex flex-col gap-gutter-lg"
+      >
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 w-64 h-64 rounded-full bg-white/5" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-32 w-72 h-72 rounded-full bg-hero-glow/10" />
 
+        <div className="relative flex flex-wrap items-center justify-between gap-gutter-lg">
+          <div className="flex flex-col gap-gutter-sm min-w-0">
+            <span className="font-label text-label-md uppercase tracking-wider text-white/70">Total saved</span>
+            <span className="font-display text-5xl font-bold tabular-nums leading-none">{formatCurrency(totalSaved)}</span>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <span className="px-gutter-md py-1 rounded-full bg-white/15 font-label text-label-md tabular-nums">
+                {formatCurrency(stillToSave)} to go
+              </span>
+              <span className="font-body text-body-sm text-white/70 tabular-nums">
+                of {formatCurrency(totalTarget)} target
+              </span>
+              {recentContributed > 0 && (
+                <span className="px-gutter-md py-1 rounded-full bg-emerald-300/20 text-emerald-100 font-label text-label-md tabular-nums">
+                  {formatCurrency(recentContributed, { showPlus: true })} contributed
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div
+            role="img"
+            aria-label={`${overallPct}% of all savings targets reached`}
+            className="relative w-28 h-28 shrink-0 rounded-full grid place-items-center"
+            style={{ background: `conic-gradient(var(--color-hero-ring) ${overallPct}%, rgba(255,255,255,0.14) 0)` }}
+          >
+            <span className="absolute inset-[10px] rounded-full bg-hero" />
+            <span className="relative font-display text-2xl font-bold tabular-nums">{overallPct}%</span>
+          </div>
+        </div>
+
+        {goalRows.length > 0 && totalSaved > 0 && (
+          <div className="relative flex flex-col gap-gutter-sm">
+            <span className="font-label text-label-md uppercase tracking-wider text-white/70">Where it is saved</span>
+            <div className="flex h-3 rounded-full overflow-hidden bg-white/10 gap-0.5">
+              {goalRows.map((r) => (
+                <span
+                  key={r.goal.id}
+                  title={`${r.goal.name}: ${formatCurrency(r.goal.saved)}`}
+                  style={{ width: `${(r.goal.saved / totalSaved) * 100}%`, backgroundColor: r.color }}
+                />
+              ))}
+            </div>
+            <ul className="flex flex-wrap gap-x-gutter-lg gap-y-1">
+              {goalRows.map((r) => (
+                <li key={r.goal.id} className="flex items-center gap-gutter-sm font-body text-body-sm text-white/85">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: r.color }} aria-hidden="true" />
+                  {r.goal.name}
+                  <span className="tabular-nums text-white/60">{formatCurrency(r.goal.saved)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {/* Goal cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch">
+        {goalRows.map(({ goal, color }) => {
+          const pct = goal.target > 0 ? Math.min(100, Math.round((goal.saved / goal.target) * 100)) : 0;
+          const remaining = Math.max(0, goal.target - goal.saved);
+          const done = remaining === 0;
+          const months = monthsUntil(goal.deadlineISO);
+          const perMonth = months > 0 ? Math.ceil(remaining / months) : remaining;
           return (
-            <article
+            <section
               key={goal.id}
-              className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full"
+              aria-label={goal.name}
+              className="relative overflow-hidden rounded-2xl p-gutter-lg flex flex-col gap-gutter-base h-full"
+              style={{ backgroundColor: `color-mix(in srgb, ${color} 9%, transparent)` }}
             >
-              <header className="flex items-center justify-between gap-gutter-sm">
-                <div className="min-w-0">
-                  <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
-                    {goal.name}
-                  </h2>
-                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Target: {goal.deadline}
-                  </p>
+              <div className="flex items-start justify-between gap-gutter-sm">
+                <div className="flex items-center gap-gutter-sm min-w-0">
+                  <span
+                    className="w-10 h-10 rounded-xl text-white inline-flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: color }}
+                  >
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                      {done ? "check_circle" : "savings"}
+                    </span>
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">
+                      {goal.name}
+                    </h2>
+                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      By {goal.deadline}
+                    </p>
+                  </div>
                 </div>
-                <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
-                  <svg viewBox="0 0 80 80" className="w-16 h-16 -rotate-90" aria-label={`${goal.name} ${pct}% saved`}>
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r="32"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="7"
-                      className="text-light-surface-container dark:text-dark-surface-container-high"
-                    />
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r="32"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="7"
-                      strokeLinecap="round"
-                      strokeDasharray={circ}
-                      strokeDashoffset={offset}
-                      className="text-module-finance transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none"
-                    />
-                  </svg>
-                  <span className="absolute font-mono text-label-sm tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                <div
+                  role="img"
+                  aria-label={`${goal.name} ${pct}% saved`}
+                  className="relative w-14 h-14 shrink-0 rounded-full grid place-items-center"
+                  style={{ background: `conic-gradient(${color} ${pct}%, color-mix(in srgb, ${color} 18%, transparent) 0)` }}
+                >
+                  <span className="absolute inset-[6px] rounded-full bg-light-background dark:bg-dark-background" />
+                  <span className="relative font-mono text-label-sm font-semibold tabular-nums text-light-on-surface dark:text-dark-on-surface">
                     {pct}%
                   </span>
                 </div>
-              </header>
+              </div>
 
-              <div className="flex items-baseline justify-between">
-                <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+              <div className="flex flex-col">
+                <span className="font-display text-4xl font-bold tabular-nums leading-tight text-light-on-surface dark:text-dark-on-surface">
                   {formatCurrency(goal.saved)}
                 </span>
                 <span className="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
@@ -207,95 +283,109 @@ export default function SavingsPage() {
                 </span>
               </div>
 
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <span
+                  className={cn(
+                    "px-gutter-md py-0.5 rounded-full font-label text-label-sm tabular-nums",
+                    done ? "bg-success-soft text-on-success-soft" : "bg-white/70 dark:bg-white/10 text-light-on-surface dark:text-dark-on-surface"
+                  )}
+                >
+                  {done ? "Goal reached" : `${formatCurrency(remaining)} to go`}
+                </span>
+                {!done && months > 0 && (
+                  <span className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    about {formatCurrency(perMonth)}/mo for {months} {months === 1 ? "month" : "months"}
+                  </span>
+                )}
+                {!done && months <= 0 && (
+                  <span className="font-body text-label-md text-danger tabular-nums">Past target date</span>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => openContribModal(goal)}
-                className={cn(
-                  "w-full py-gutter-sm rounded-DEFAULT bg-module-finance-soft text-on-module-finance-soft font-label text-label-md hover:opacity-90 transition-all duration-150 ease-out active:scale-[0.98]"
-                )}
+                className="mt-auto w-full py-gutter-sm rounded-lg text-white font-label text-label-md hover:opacity-90 transition-all duration-150 ease-out active:scale-[0.98]"
+                style={{ backgroundColor: color }}
               >
                 + Add contribution
               </button>
-            </article>
+            </section>
           );
         })}
       </section>
 
-      {/* Progress Over Time Chart + Contribution History */}
+      {/* History + closest goals */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-        <article className="lg:col-span-7 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col justify-between gap-gutter-base h-full">
-          <header className="flex items-center justify-between">
-            <div>
-              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                Savings progress over time
-              </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                Tracked contributions ({formatCurrency(recentContributed, { showPlus: true })})
-              </p>
-            </div>
-            <span className="px-gutter-sm py-0.5 rounded-full bg-success-soft text-on-success-soft font-label text-label-sm tabular-nums">
-              +{growthPct}%
+        <section className="lg:col-span-7 rounded-2xl bg-module-finance-soft/50 dark:bg-module-finance-soft/30 p-gutter-lg flex flex-col gap-gutter-base h-full">
+          <div className="flex items-center gap-gutter-sm">
+            <span className="w-9 h-9 rounded-lg bg-module-finance text-white inline-flex items-center justify-center">
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
             </span>
-          </header>
+            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Contribution history
+            </h2>
+          </div>
+          {history.length === 0 ? (
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              No contributions yet. Add one from a goal above.
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-black/10 dark:divide-white/10 max-h-72 overflow-y-auto">
+              {history.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-gutter-sm py-gutter-sm">
+                  <div className="min-w-0">
+                    <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate">
+                      {item.goalName}
+                    </p>
+                    <p className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {item.date}
+                    </p>
+                  </div>
+                  <span className="font-mono text-body-md font-semibold text-module-finance dark:text-on-module-finance-soft tabular-nums">
+                    {formatCurrency(item.amount, { showPlus: true })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-          <svg viewBox="0 0 420 140" className="w-full h-36" aria-label="Savings progress line chart">
-            <polyline
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              className="text-module-finance gabay-line-draw"
-              points="20,115 95,100 170,84 245,68 320,42 400,20"
-            />
-            {[
-              { x: 20, y: 115, m: "Jul" },
-              { x: 95, y: 100, m: "Aug" },
-              { x: 170, y: 84, m: "Sep" },
-              { x: 245, y: 68, m: "Oct" },
-              { x: 320, y: 42, m: "Nov" },
-              { x: 400, y: 20, m: "Dec" },
-            ].map((pt) => (
-              <g key={pt.m}>
-                <circle cx={pt.x} cy={pt.y} r="4.5" className="fill-module-finance" />
-                <text
-                  x={pt.x}
-                  y="135"
-                  textAnchor="middle"
-                  className="fill-current text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant"
-                >
-                  {pt.m}
-                </text>
-              </g>
-            ))}
-          </svg>
-        </article>
-
-        <section className="lg:col-span-5 rounded-xl bg-module-finance-soft/50 dark:bg-module-finance-soft/30 p-gutter-lg flex flex-col gap-gutter-base h-full">
-          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Contribution history
-          </h2>
-          <ul className="flex flex-col gap-gutter-sm max-h-64 overflow-y-auto">
-            {history.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between p-gutter-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container"
-              >
-                <div>
-                  <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
-                    {item.goalName}
-                  </p>
-                  <p className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {item.date}
-                  </p>
-                </div>
-                <span className="font-mono text-body-md text-module-finance dark:text-on-module-finance-soft tabular-nums">
-                  {formatCurrency(item.amount, { showPlus: true })}
-                </span>
-              </li>
-            ))}
-          </ul>
+        <section className="lg:col-span-5 rounded-2xl bg-accent-soft/50 dark:bg-accent-soft/30 p-gutter-lg flex flex-col gap-gutter-base h-full">
+          <div className="flex items-center gap-gutter-sm">
+            <span className="w-9 h-9 rounded-lg bg-accent text-on-accent inline-flex items-center justify-center">
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">flag</span>
+            </span>
+            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Closest to the finish
+            </h2>
+          </div>
+          {closest.length === 0 ? (
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Every goal has reached its target.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-base">
+              {closest.map(({ goal, color }) => {
+                const pct = Math.min(100, Math.round((goal.saved / goal.target) * 100));
+                return (
+                  <li key={goal.id} className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-gutter-sm">
+                      <span className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate">
+                        {goal.name}
+                      </span>
+                      <span className="font-mono text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {formatCurrency(goal.target - goal.saved)} left
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </section>
 

@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { GabayMascot, type MascotMood } from "@/components/GabayMascot";
-import { useGabay } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn, hardNavigate } from "@/lib/utils";
+import { signIn } from "next-auth/react";
+import { startGoogleSignIn } from "@/lib/google-auth";
 
-type AuthMode = "login" | "signup" | "verify" | "forgot";
+type AuthMode = "login" | "signup" | "forgot";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -15,14 +15,41 @@ const CLAY_CARD_CLASS =
   "rounded-[28px] bg-white/95 dark:bg-dark-surface-container-low/95 border border-white/80 dark:border-dark-outline-variant shadow-[inset_0_3px_0_rgba(255,255,255,0.95),inset_0_-6px_14px_rgba(15,118,110,0.08),0_26px_55px_-14px_rgba(15,118,110,0.24),0_6px_16px_rgba(0,0,0,0.05)]";
 
 const CLAY_INPUT_CLASS =
-  "w-full px-3.5 py-2.5 rounded-2xl bg-[#F2FBF9] dark:bg-dark-surface-container border border-[#D4EFEA] dark:border-dark-outline-variant shadow-[inset_0_2px_5px_rgba(15,118,110,0.07)] text-body-md transition-all duration-150 ease-out focus:outline-none focus:bg-white dark:focus:bg-dark-surface-container-high focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary";
+  "w-full px-3.5 py-2.5 rounded-2xl bg-light-primary-container/25 dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-[inset_0_2px_5px_rgba(15,118,110,0.07)] text-body-md transition-all duration-150 ease-out focus:outline-none focus:bg-white dark:focus:bg-dark-surface-container-high focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary";
 
 const CLAY_PRIMARY_BTN_CLASS =
-  "w-full py-3 rounded-2xl bg-gradient-to-b from-[#14B8A6] to-[#0F766E] text-white font-label text-label-lg shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_6px_0_0_#0B4F4A,0_12px_20px_-6px_rgba(15,118,110,0.45)] hover:brightness-105 active:translate-y-[3px] active:shadow-[inset_0_2px_0_rgba(255,255,255,0.25),0_3px_0_0_#0B4F4A,0_6px_12px_-4px_rgba(15,118,110,0.35)] transition-all duration-150 ease-out";
+  "w-full py-3 rounded-2xl bg-gradient-to-b from-hero-glow to-light-primary text-white font-label text-label-lg shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_6px_0_0_var(--color-hero),0_12px_20px_-6px_rgba(15,118,110,0.45)] hover:brightness-105 active:translate-y-[3px] active:shadow-[inset_0_2px_0_rgba(255,255,255,0.25),0_3px_0_0_var(--color-hero),0_6px_12px_-4px_rgba(15,118,110,0.35)] transition-all duration-150 ease-out";
+
+/** Only follow same-site paths after sign-in, never an attacker-supplied URL. */
+function safeNext(): string {
+  const next = new URLSearchParams(window.location.search).get("next") ?? "/";
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
+}
 
 export default function AuthPage() {
-  const router = useRouter();
-  const { state, signInLocal, signUpLocal, verifyEmailLocal, signOutLocal } = useGabay();
+  const [googleReady, setGoogleReady] = useState<boolean | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/google-status")
+      .then((r) => r.json() as Promise<{ configured: boolean }>)
+      .then((d) => !cancelled && setGoogleReady(d.configured))
+      .catch(() => !cancelled && setGoogleReady(false));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleGoogle = async () => {
+    setGoogleBusy(true);
+    try {
+      await startGoogleSignIn(safeNext());
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [focusedField, setFocusedField] = useState<"none" | "text" | "password">("none");
@@ -40,26 +67,16 @@ export default function AuthPage() {
   const [signupPassword, setSignupPassword] = useState("");
   const [signupError, setSignupError] = useState<string | null>(null);
 
-  // Verify state
-  const [verifyCode, setVerifyCode] = useState("");
-  const [verifyError, setVerifyError] = useState<string | null>(null);
-
-  // Forgot state
-  const [forgotEmail, setForgotEmail] = useState("");
-  const [forgotError, setForgotError] = useState<string | null>(null);
-
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [kikoTapped, setKikoTapped] = useState(false);
 
   const clearAllErrors = () => {
     setLoginError(null);
     setSignupError(null);
-    setVerifyError(null);
-    setForgotError(null);
   };
 
   const mascotMood: MascotMood =
-    mode === "verify" || Boolean(statusMessage) || state.auth.isSignedIn
+    Boolean(statusMessage)
       ? "celebrate"
       : focusedField === "password"
       ? "peek"
@@ -97,24 +114,45 @@ export default function AuthPage() {
     setLook({ x: 0, y: 0 });
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const signInWithPassword = async (email: string, password: string): Promise<boolean> => {
+    const res = await signIn("credentials", { email, password, redirect: false });
+    return !!res && !res.error;
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const cleanEmail = loginEmail.trim();
     if (!EMAIL_REGEX.test(cleanEmail)) {
       setLoginError("Please enter a valid email address.");
       return;
     }
-    if (loginPassword.length < 6) {
-      setLoginError("Please enter your password (at least 6 characters).");
+    if (loginPassword.length === 0) {
+      setLoginError("Please enter your password.");
       return;
     }
     setLoginError(null);
-    signInLocal(cleanEmail);
-    setStatusMessage(`Signed in locally as ${cleanEmail}.`);
+    setBusy(true);
+    try {
+      if (await signInWithPassword(cleanEmail, loginPassword)) {
+        setStatusMessage("Signed in. Opening your workspace...");
+        // Full navigation so the app loads this account's data from scratch.
+        hardNavigate(safeNext());
+        return;
+      }
+      // Same message whether the email is unknown, the password is wrong or the
+      // account is temporarily locked.
+      setLoginError("Incorrect email or password, or too many attempts. Try again in a few minutes.");
+    } catch {
+      setLoginError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleSignupSubmit = (e: React.FormEvent) => {
+  const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const cleanName = signupName.trim();
     const cleanEmail = signupEmail.trim();
     if (cleanName.length < 2) {
@@ -125,46 +163,34 @@ export default function AuthPage() {
       setSignupError("Please enter a valid email address.");
       return;
     }
-    if (signupPassword.length < 8) {
-      setSignupError("Password must be at least 8 characters long.");
+    if (signupPassword.length < 10) {
+      setSignupError("Password must be at least 10 characters long.");
       return;
     }
     setSignupError(null);
-    signUpLocal(cleanName, cleanEmail);
-    setVerifyCode("");
-    setStatusMessage(null);
-    setMode("verify");
-  };
-
-  const pendingEmail =
-    state.auth.pendingVerificationEmail || signupEmail.trim() || "your email";
-
-  const handleVerifySubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(verifyCode.trim())) {
-      setVerifyError("Please enter the 6-digit verification code.");
-      return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, email: cleanEmail, password: signupPassword }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        setSignupError(body?.error ?? "Couldn't create the account. Try again.");
+        return;
+      }
+      if (await signInWithPassword(cleanEmail, signupPassword)) {
+        setStatusMessage("Account created. Opening your workspace...");
+        hardNavigate("/");
+        return;
+      }
+      setSignupError("Account created, but signing in failed. Try signing in from the login side.");
+    } catch {
+      setSignupError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    setVerifyError(null);
-    verifyEmailLocal(pendingEmail);
-    router.push("/");
-  };
-
-  const handleDemoVerify = () => {
-    setVerifyError(null);
-    verifyEmailLocal(pendingEmail);
-    router.push("/");
-  };
-
-  const handleForgotSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanEmail = forgotEmail.trim();
-    if (!EMAIL_REGEX.test(cleanEmail)) {
-      setForgotError("Please enter a valid email address.");
-      return;
-    }
-    setForgotError(null);
-    setStatusMessage(`Password reset link sent to ${cleanEmail}.`);
   };
 
   const isFlippedToSignup = mode === "signup";
@@ -173,11 +199,11 @@ export default function AuthPage() {
     <main
       onPointerMove={handleStagePointerMove}
       onPointerLeave={resetPointer}
-      className="relative min-h-screen overflow-hidden flex items-center justify-center p-gutter-base sm:p-gutter-xl bg-gradient-to-br from-[#D7FBF2] via-[#F4FDFB] to-[#FFEED6] dark:from-[#0C1716] dark:via-dark-surface dark:to-[#181B22] text-light-on-background dark:text-dark-on-background"
+      className="relative min-h-screen overflow-hidden flex items-center justify-center p-gutter-base sm:p-gutter-xl bg-gradient-to-br from-light-primary-container via-light-background to-[#FFEED6] dark:from-[#0C1716] dark:via-dark-surface dark:to-[#181B22] text-light-on-background dark:text-dark-on-background"
     >
       {/* Pastel 3D Clay Spheres in Background */}
       <div
-        className="pointer-events-none absolute -top-16 -left-16 w-72 h-72 rounded-full bg-gradient-to-br from-[#99F6E4] to-[#2DD4BF] opacity-55 dark:opacity-20 shadow-[inset_-12px_-16px_28px_rgba(15,118,110,0.28),inset_10px_12px_24px_rgba(255,255,255,0.85)] animate-gabay-float"
+        className="pointer-events-none absolute -top-16 -left-16 w-72 h-72 rounded-full bg-gradient-to-br from-hero-ring to-hero-glow opacity-55 dark:opacity-20 shadow-[inset_-12px_-16px_28px_rgba(15,118,110,0.28),inset_10px_12px_24px_rgba(255,255,255,0.85)] animate-gabay-float"
         aria-hidden="true"
       />
       <div
@@ -231,11 +257,11 @@ export default function AuthPage() {
                   setTimeout(() => setKikoTapped(false), 1600);
                 }}
               />
-              <div className="w-40 h-6 -mt-3 rounded-full bg-gradient-to-b from-[#CCFBF1] to-[#99F6E4] dark:from-dark-primary-container dark:to-dark-surface-container shadow-[inset_0_2px_0_rgba(255,255,255,0.9),0_10px_20px_-8px_rgba(15,118,110,0.35)]" />
+              <div className="w-40 h-6 -mt-3 rounded-full bg-gradient-to-b from-light-primary-container to-hero-ring dark:from-dark-primary-container dark:to-dark-surface-container shadow-[inset_0_2px_0_rgba(255,255,255,0.9),0_10px_20px_-8px_rgba(15,118,110,0.35)]" />
             </div>
 
             {/* Floating Bottom Task Pill + Speech */}
-            <div className="px-gutter-base py-gutter-sm rounded-2xl bg-[#E0F2FE] dark:bg-dark-primary-container/80 text-[#0C4A6E] dark:text-dark-on-primary-container shadow-[inset_0_2px_0_rgba(255,255,255,0.85),0_8px_16px_-8px_rgba(29,78,216,0.22)] font-body text-body-sm text-center transition-all duration-200 ease-out">
+            <div className="px-gutter-base py-gutter-sm rounded-2xl bg-light-primary-container dark:bg-dark-primary-container/80 text-[#0C4A6E] dark:text-dark-on-primary-container shadow-[inset_0_2px_0_rgba(255,255,255,0.85),0_8px_16px_-8px_rgba(29,78,216,0.22)] font-body text-body-sm text-center transition-all duration-200 ease-out">
               {mascotSpeech}
             </div>
           </div>
@@ -278,7 +304,7 @@ export default function AuthPage() {
                       className={cn(
                         "py-2 rounded-full font-label text-label-md transition-all duration-200 ease-out active:scale-[0.97]",
                         active
-                          ? "bg-gradient-to-b from-[#14B8A6] to-[#0F766E] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_4px_10px_-2px_rgba(15,118,110,0.35)]"
+                          ? "bg-gradient-to-b from-hero-glow to-light-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_4px_10px_-2px_rgba(15,118,110,0.35)]"
                           : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
                       )}
                     >
@@ -318,23 +344,32 @@ export default function AuthPage() {
                     </div>
                   )}
 
-                  {state.auth.isSignedIn && !statusMessage && (
-                    <div className="p-gutter-sm rounded-2xl bg-[#F2FBF9] dark:bg-dark-surface-container border border-[#D4EFEA] dark:border-dark-outline-variant flex items-center justify-between gap-2">
-                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                        Signed in as {state.settings.profile.email}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          signOutLocal();
-                          setStatusMessage("Signed out locally.");
-                        }}
-                        className="font-label text-label-sm text-danger dark:text-dark-error hover:underline shrink-0"
-                      >
-                        Sign out
-                      </button>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <button
+                      type="button"
+                      onClick={handleGoogle}
+                      disabled={!googleReady || googleBusy}
+                      className="w-full py-2.5 rounded-2xl bg-white dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface inline-flex items-center justify-center gap-gutter-sm hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-all duration-150 ease-out active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      <svg viewBox="0 0 48 48" className="w-5 h-5" aria-hidden="true">
+                        <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.5l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+                        <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z" />
+                        <path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" />
+                        <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+                      </svg>
+                      {googleBusy ? "Opening Google..." : "Continue with Google"}
+                    </button>
+                    {googleReady === false && (
+                      <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-center">
+                        Google sign-in is not set up yet. See GOOGLE_SIGNIN.md.
+                      </p>
+                    )}
+                    <div className="flex items-center gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">
+                      <span className="h-px flex-1 bg-light-outline-variant dark:bg-dark-outline-variant" />
+                      or use email
+                      <span className="h-px flex-1 bg-light-outline-variant dark:bg-dark-outline-variant" />
                     </div>
-                  )}
+                  </div>
 
                   <form onSubmit={handleLoginSubmit} noValidate className="flex flex-col gap-gutter-base">
                     <div>
@@ -412,16 +447,9 @@ export default function AuthPage() {
                       </div>
                     </div>
 
-                    <button type="submit" tabIndex={isFlippedToSignup ? -1 : 0} className={CLAY_PRIMARY_BTN_CLASS}>
-                      Sign in to Gabay
+                    <button type="submit" disabled={busy} tabIndex={isFlippedToSignup ? -1 : 0} className={cn(CLAY_PRIMARY_BTN_CLASS, "disabled:opacity-70")}>
+                      {busy ? "Signing in..." : "Sign in to Gabay"}
                     </button>
-                    <Link
-                      href="/"
-                      tabIndex={isFlippedToSignup ? -1 : 0}
-                      className="text-center font-label text-label-md text-light-primary dark:text-dark-primary hover:underline"
-                    >
-                      Continue to Dashboard →
-                    </Link>
                   </form>
 
                   <footer className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -504,7 +532,7 @@ export default function AuthPage() {
                       </div>
                       <div>
                         <label htmlFor="signup-password" className="font-label text-label-md block mb-1">
-                          Password (8+ characters)
+                          Password (10+ characters)
                         </label>
                         <input
                           id="signup-password"
@@ -524,8 +552,8 @@ export default function AuthPage() {
                       </div>
                     </div>
 
-                    <button type="submit" tabIndex={isFlippedToSignup ? 0 : -1} className={CLAY_PRIMARY_BTN_CLASS}>
-                      Create account
+                    <button type="submit" disabled={busy} tabIndex={isFlippedToSignup ? 0 : -1} className={cn(CLAY_PRIMARY_BTN_CLASS, "disabled:opacity-70")}>
+                      {busy ? "Creating account..." : "Create account"}
                     </button>
                   </form>
 
@@ -538,119 +566,28 @@ export default function AuthPage() {
                 </section>
               </div>
             ) : (
-              /* VERIFY OR FORGOT CARD */
+              /* FORGOT PASSWORD CARD */
               <section className={cn(CLAY_CARD_CLASS, "p-gutter-xl flex flex-col gap-gutter-base animate-gabay-modal")}>
-                {mode === "verify" && (
-                  <form onSubmit={handleVerifySubmit} noValidate className="flex flex-col items-center text-center gap-gutter-base py-gutter-sm">
-                    <span className="w-12 h-12 rounded-2xl bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container inline-flex items-center justify-center shadow-xs">
-                      <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
-                        mark_email_read
-                      </span>
-                    </span>
+                <div className="flex flex-col gap-gutter-base">
+                  <div>
                     <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                      Check your email
+                      Forgot your password?
                     </h1>
-                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      We sent a 6-digit verification code to{" "}
-                      <span className="font-label text-light-on-surface dark:text-dark-on-surface">
-                        {pendingEmail}
-                      </span>
-                      .
+                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
+                      Reset by email isn&apos;t available yet because no email service is connected. If this
+                      email is linked to Google, use Continue with Google. That signs you in without a password.
                     </p>
-                    {verifyError && (
-                      <p role="alert" className="w-full p-gutter-sm rounded-2xl bg-danger-soft text-on-danger-soft font-body text-body-sm text-left">
-                        {verifyError}
-                      </p>
-                    )}
-                    <div className="w-full text-left">
-                      <label htmlFor="verify-code" className="font-label text-label-md block mb-1">
-                        6-digit code
-                      </label>
-                      <input
-                        id="verify-code"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={verifyCode}
-                        onChange={(e) => {
-                          setVerifyCode(e.target.value);
-                          if (verifyError) setVerifyError(null);
-                        }}
-                        placeholder="123456"
-                        className={cn(CLAY_INPUT_CLASS, "font-mono tracking-widest text-center")}
-                      />
-                    </div>
-                    <button type="submit" className={CLAY_PRIMARY_BTN_CLASS}>
-                      Verify &amp; continue
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleDemoVerify}
-                      className="w-full py-2 rounded-2xl border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
-                    >
-                      Continue with local demo verification
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("signup");
-                        setVerifyError(null);
-                      }}
-                      className="font-label text-label-sm text-light-on-surface-variant hover:underline"
-                    >
-                      ← Back to sign up
-                    </button>
-                  </form>
-                )}
-
-                {mode === "forgot" && (
-                  <form onSubmit={handleForgotSubmit} noValidate className="flex flex-col gap-gutter-base">
-                    <div>
-                      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                        Reset password
-                      </h1>
-                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-1">
-                        Enter your email to receive a password reset link.
-                      </p>
-                    </div>
-                    {forgotError && (
-                      <p role="alert" className="p-gutter-sm rounded-2xl bg-danger-soft text-on-danger-soft font-body text-body-sm">
-                        {forgotError}
-                      </p>
-                    )}
-                    <div>
-                      <label htmlFor="forgot-email" className="font-label text-label-md block mb-1">
-                        Email address
-                      </label>
-                      <input
-                        id="forgot-email"
-                        type="email"
-                        value={forgotEmail}
-                        onFocus={() => setFocusedField("text")}
-                        onBlur={() => setFocusedField("none")}
-                        onChange={(e) => {
-                          setForgotEmail(e.target.value);
-                          if (forgotError) setForgotError(null);
-                        }}
-                        placeholder="name@example.com"
-                        className={CLAY_INPUT_CLASS}
-                      />
-                    </div>
-                    <button type="submit" className={CLAY_PRIMARY_BTN_CLASS}>
-                      Send reset link
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("login");
-                        setForgotError(null);
-                      }}
-                      className="font-label text-label-sm text-light-on-surface-variant hover:underline"
-                    >
-                      ← Back to log in
-                    </button>
-                  </form>
-                )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("login");
+                    }}
+                    className={CLAY_PRIMARY_BTN_CLASS}
+                  >
+                    Back to log in
+                  </button>
+                </div>
 
                 <footer className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center gap-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <span className="material-symbols-outlined text-body-md text-light-primary dark:text-dark-primary" aria-hidden="true">

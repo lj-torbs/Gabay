@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHero } from "@/components/PageHero";
 import { Segmented } from "@/components/Segmented";
 import { DateField } from "@/components/DateTimeFields";
 import { Select } from "@/components/Select";
@@ -46,6 +47,12 @@ export default function TasksPage() {
           (t) => t.dueDateISO === ANCHOR_TODAY_ISO || t.dueDate === "Today"
         )
       : state.tasks;
+
+  const doneCount = state.tasks.filter((t) => t.status === "Done").length;
+  const openTasks = state.tasks.filter((t) => t.status !== "Done");
+  const dueToday = openTasks.filter((t) => t.dueDateISO === ANCHOR_TODAY_ISO || t.dueDate === "Today").length;
+  const highOpen = openTasks.filter((t) => t.priority === "High").length;
+  const inProgress = state.tasks.filter((t) => t.status === "In progress").length;
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,6 +164,27 @@ export default function TasksPage() {
           </button>
         </div>
       </section>
+
+      <PageHero
+        ariaLabel="Task overview"
+        label="Tasks done"
+        value={
+          <>
+            {doneCount}
+            <span className="text-white/60 text-3xl"> / {state.tasks.length}</span>
+          </>
+        }
+        pills={[
+          { text: `${dueToday} due today`, tone: dueToday > 0 ? "warn" : "neutral" },
+          { text: `${highOpen} high priority open`, tone: highOpen > 0 ? "bad" : "neutral" },
+          { text: `${inProgress} in progress`, tone: "neutral" },
+        ]}
+        ring={{
+          pct: state.tasks.length ? (doneCount / state.tasks.length) * 100 : 0,
+          caption: "complete",
+          ariaLabel: "Share of tasks completed",
+        }}
+      />
 
       {/* Quick Add Input */}
       <form onSubmit={handleQuickAdd} noValidate className="flex flex-col gap-gutter-xs">

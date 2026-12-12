@@ -1,0 +1,65 @@
+import {
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+/** Account. Email is always stored lower-cased. */
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  /** scrypt hash, or null for Google-only accounts. */
+  passwordHash: text("password_hash"),
+  googleSub: text("google_sub").unique(),
+  /** Bumped on password change / "sign out everywhere" so old JWTs stop working. */
+  tokenVersion: integer("token_version").notNull().default(0),
+  failedLogins: integer("failed_logins").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One encrypted document per user per app module (finances, health, ...).
+ * `payload` is AES-256-GCM ciphertext (see server/crypto.ts), never plain JSON.
+ * `revision` gives optimistic concurrency: a write must quote the revision it read.
+ */
+export const userData = pgTable(
+  "user_data",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    module: text("module").notNull(),
+    payload: text("payload").notNull(),
+    revision: integer("revision").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.module] })]
+);
+
+/** Fixed-window counters keyed by e.g. "login:ip:1.2.3.4". */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
+/** Security-relevant events. Never stores passwords or tokens. */
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    event: text("event").notNull(),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("audit_log_user_idx").on(t.userId, t.createdAt)]
+);

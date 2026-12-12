@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -98,6 +96,11 @@
   --color-dark-outline-variant: #2E3836;
   --color-dark-error: #FFB4AB;
   --color-dark-on-error: #690005;
+
+  /* Hero panel tokens (re-pointed by colour themes) */
+  --color-hero: #042F2E;
+  --color-hero-glow: #2DD4BF;
+  --color-hero-ring: #5EEAD4;
 
   /* Border Radius */
   --radius-sm: 6px;
@@ -214,6 +217,313 @@
   --color-on-module-notes-soft: #CBD5E1;
 }
 
+
+/* Colour theme presets (Settings → Appearance). Teal is the default in @theme. */
+html[data-theme="blue"] {
+  --color-light-primary: #1D4ED8;
+  --color-light-primary-container: #DBEAFE;
+  --color-light-on-primary-container: #1E3A8A;
+  --color-light-secondary: #455068;
+  --color-light-secondary-container: #CBD4E6;
+  --color-light-on-secondary-container: #172136;
+  --color-light-background: #F7F8FB;
+  --color-light-surface: #F7F8FB;
+  --color-light-surface-container-low: #F1F2F6;
+  --color-light-surface-container: #EBEDF2;
+  --color-light-surface-container-high: #E5E8EE;
+  --color-light-surface-container-highest: #DFE2E9;
+  --color-light-on-surface: #17191C;
+  --color-light-on-surface-variant: #3E424C;
+  --color-light-outline: #6C727F;
+  --color-light-outline-variant: #DADEE7;
+  --color-hero: #172554;
+  --color-hero-glow: #60A5FA;
+  --color-hero-ring: #93C5FD;
+  --color-module-finance: #1D4ED8;
+  --color-module-finance-soft: #DBEAFE;
+  --color-on-module-finance-soft: #1E3A8A;
+  --color-module-tasks: #4F46E5;
+  --color-module-tasks-soft: #E0E7FF;
+  --color-on-module-tasks-soft: #312E81;
+  --color-module-planner: #0284C7;
+  --color-module-planner-soft: #E0F2FE;
+  --color-on-module-planner-soft: #0C4A6E;
+  --color-module-health: #DB2777;
+  --color-module-health-soft: #FCE7F3;
+  --color-on-module-health-soft: #831843;
+  --color-module-spiritual: #7C3AED;
+  --color-module-spiritual-soft: #EDE9FE;
+  --color-on-module-spiritual-soft: #4C1D95;
+  --color-module-notes: #475569;
+  --color-module-notes-soft: #F1F5F9;
+  --color-on-module-notes-soft: #1E293B;
+  --color-accent: #7DD3FC;
+  --color-accent-soft: #E0F2FE;
+  --color-on-accent-soft: #0C4A6E;
+}
+html[data-theme="blue"].dark {
+  --color-dark-primary: #93C5FD;
+  --color-dark-on-primary: #0B2A5B;
+  --color-dark-primary-container: #1E40AF;
+  --color-dark-on-primary-container: #DBEAFE;
+  --color-dark-secondary: #AFB9CF;
+  --color-dark-secondary-container: #383F4C;
+  --color-dark-on-secondary-container: #CDD5E4;
+  --color-dark-background: #111215;
+  --color-dark-surface: #111215;
+  --color-dark-surface-container-lowest: #0C0D10;
+  --color-dark-surface-container-low: #16181D;
+  --color-dark-surface-container: #1B1D22;
+  --color-dark-surface-container-high: #23262C;
+  --color-dark-surface-container-highest: #2D3037;
+  --color-dark-on-surface: #DEE0E3;
+  --color-dark-on-surface-variant: #BCC0C8;
+  --color-dark-outline: #858A93;
+  --color-dark-outline-variant: #2D3139;
+  --color-module-finance-soft: #14213F;
+  --color-on-module-finance-soft: #93C5FD;
+  --color-module-tasks-soft: #1F1D4A;
+  --color-on-module-tasks-soft: #A5B4FC;
+  --color-module-planner-soft: #0C2A3F;
+  --color-on-module-planner-soft: #7DD3FC;
+  --color-module-health-soft: #3C182A;
+  --color-on-module-health-soft: #F9A8D4;
+  --color-module-spiritual-soft: #271A47;
+  --color-on-module-spiritual-soft: #C4B5FD;
+  --color-module-notes-soft: #1F2937;
+  --color-on-module-notes-soft: #CBD5E1;
+  --color-accent-soft: #0C2A3F;
+  --color-on-accent-soft: #BAE6FD;
+}
+html[data-theme="purple"] {
+  --color-light-primary: #7E22CE;
+  --color-light-primary-container: #F3E8FF;
+  --color-light-on-primary-container: #581C87;
+  --color-light-secondary: #574568;
+  --color-light-secondary-container: #D9CBE6;
+  --color-light-on-secondary-container: #261736;
+  --color-light-background: #F9F7FB;
+  --color-light-surface: #F9F7FB;
+  --color-light-surface-container-low: #F4F1F6;
+  --color-light-surface-container: #EEEBF2;
+  --color-light-surface-container-high: #E9E5EE;
+  --color-light-surface-container-highest: #E4DFE9;
+  --color-light-on-surface: #19171C;
+  --color-light-on-surface-variant: #453E4C;
+  --color-light-outline: #756C7F;
+  --color-light-outline-variant: #E0DAE7;
+  --color-hero: #3B0764;
+  --color-hero-glow: #C084FC;
+  --color-hero-ring: #D8B4FE;
+  --color-module-finance: #7E22CE;
+  --color-module-finance-soft: #F3E8FF;
+  --color-on-module-finance-soft: #581C87;
+  --color-module-tasks: #4F46E5;
+  --color-module-tasks-soft: #E0E7FF;
+  --color-on-module-tasks-soft: #312E81;
+  --color-module-planner: #A21CAF;
+  --color-module-planner-soft: #FAE8FF;
+  --color-on-module-planner-soft: #701A75;
+  --color-module-health: #BE185D;
+  --color-module-health-soft: #FCE7F3;
+  --color-on-module-health-soft: #831843;
+  --color-module-spiritual: #2563EB;
+  --color-module-spiritual-soft: #DBEAFE;
+  --color-on-module-spiritual-soft: #1E3A8A;
+  --color-module-notes: #475569;
+  --color-module-notes-soft: #F1F5F9;
+  --color-on-module-notes-soft: #1E293B;
+  --color-accent: #F0ABFC;
+  --color-accent-soft: #FAE8FF;
+  --color-on-accent-soft: #701A75;
+}
+html[data-theme="purple"].dark {
+  --color-dark-primary: #D8B4FE;
+  --color-dark-on-primary: #3B0764;
+  --color-dark-primary-container: #6B21A8;
+  --color-dark-on-primary-container: #F3E8FF;
+  --color-dark-secondary: #BFAFCF;
+  --color-dark-secondary-container: #42384C;
+  --color-dark-on-secondary-container: #D9CDE4;
+  --color-dark-background: #131115;
+  --color-dark-surface: #131115;
+  --color-dark-surface-container-lowest: #0E0C10;
+  --color-dark-surface-container-low: #19161D;
+  --color-dark-surface-container: #1F1B22;
+  --color-dark-surface-container-high: #28232C;
+  --color-dark-surface-container-highest: #322D37;
+  --color-dark-on-surface: #E0DEE3;
+  --color-dark-on-surface-variant: #C2BCC8;
+  --color-dark-outline: #8C8593;
+  --color-dark-outline-variant: #332D39;
+  --color-module-finance-soft: #2B1A42;
+  --color-on-module-finance-soft: #D8B4FE;
+  --color-module-tasks-soft: #1F1D4A;
+  --color-on-module-tasks-soft: #A5B4FC;
+  --color-module-planner-soft: #3B1442;
+  --color-on-module-planner-soft: #F0ABFC;
+  --color-module-health-soft: #3C182A;
+  --color-on-module-health-soft: #F9A8D4;
+  --color-module-spiritual-soft: #172745;
+  --color-on-module-spiritual-soft: #93C5FD;
+  --color-module-notes-soft: #1F2937;
+  --color-on-module-notes-soft: #CBD5E1;
+  --color-accent-soft: #3B1442;
+  --color-on-accent-soft: #F5D0FE;
+}
+html[data-theme="red"] {
+  --color-light-primary: #B91C1C;
+  --color-light-primary-container: #FEE2E2;
+  --color-light-on-primary-container: #7F1D1D;
+  --color-light-secondary: #684545;
+  --color-light-secondary-container: #E6CBCB;
+  --color-light-on-secondary-container: #361717;
+  --color-light-background: #FBF7F7;
+  --color-light-surface: #FBF7F7;
+  --color-light-surface-container-low: #F6F1F1;
+  --color-light-surface-container: #F2EBEB;
+  --color-light-surface-container-high: #EEE5E5;
+  --color-light-surface-container-highest: #E9DFDF;
+  --color-light-on-surface: #1C1717;
+  --color-light-on-surface-variant: #4C3E3E;
+  --color-light-outline: #7F6C6C;
+  --color-light-outline-variant: #E7DADA;
+  --color-hero: #450A0A;
+  --color-hero-glow: #F87171;
+  --color-hero-ring: #FCA5A5;
+  --color-module-finance: #B91C1C;
+  --color-module-finance-soft: #FEE2E2;
+  --color-on-module-finance-soft: #7F1D1D;
+  --color-module-tasks: #E11D48;
+  --color-module-tasks-soft: #FFE4E6;
+  --color-on-module-tasks-soft: #881337;
+  --color-module-planner: #C2410C;
+  --color-module-planner-soft: #FFEDD5;
+  --color-on-module-planner-soft: #7C2D12;
+  --color-module-health: #BE185D;
+  --color-module-health-soft: #FCE7F3;
+  --color-on-module-health-soft: #831843;
+  --color-module-spiritual: #9333EA;
+  --color-module-spiritual-soft: #F3E8FF;
+  --color-on-module-spiritual-soft: #581C87;
+  --color-module-notes: #475569;
+  --color-module-notes-soft: #F1F5F9;
+  --color-on-module-notes-soft: #1E293B;
+  --color-accent: #FDBA74;
+  --color-accent-soft: #FFEDD5;
+  --color-on-accent-soft: #7C2D12;
+}
+html[data-theme="red"].dark {
+  --color-dark-primary: #FCA5A5;
+  --color-dark-on-primary: #450A0A;
+  --color-dark-primary-container: #991B1B;
+  --color-dark-on-primary-container: #FEE2E2;
+  --color-dark-secondary: #CFAFAF;
+  --color-dark-secondary-container: #4C3838;
+  --color-dark-on-secondary-container: #E4CDCD;
+  --color-dark-background: #151111;
+  --color-dark-surface: #151111;
+  --color-dark-surface-container-lowest: #100C0C;
+  --color-dark-surface-container-low: #1D1616;
+  --color-dark-surface-container: #221B1B;
+  --color-dark-surface-container-high: #2C2323;
+  --color-dark-surface-container-highest: #372D2D;
+  --color-dark-on-surface: #E3DEDE;
+  --color-dark-on-surface-variant: #C8BCBC;
+  --color-dark-outline: #938585;
+  --color-dark-outline-variant: #392D2D;
+  --color-module-finance-soft: #3B181A;
+  --color-on-module-finance-soft: #FCA5A5;
+  --color-module-tasks-soft: #3F1220;
+  --color-on-module-tasks-soft: #FDA4AF;
+  --color-module-planner-soft: #3A1D0E;
+  --color-on-module-planner-soft: #FDBA74;
+  --color-module-health-soft: #3C182A;
+  --color-on-module-health-soft: #F9A8D4;
+  --color-module-spiritual-soft: #2B1A42;
+  --color-on-module-spiritual-soft: #D8B4FE;
+  --color-module-notes-soft: #1F2937;
+  --color-on-module-notes-soft: #CBD5E1;
+  --color-accent-soft: #3A1D0E;
+  --color-on-accent-soft: #FED7AA;
+}
+html[data-theme="orange"] {
+  --color-light-primary: #C2410C;
+  --color-light-primary-container: #FFEDD5;
+  --color-light-on-primary-container: #7C2D12;
+  --color-light-secondary: #685345;
+  --color-light-secondary-container: #E6D6CB;
+  --color-light-on-secondary-container: #362317;
+  --color-light-background: #FBF8F7;
+  --color-light-surface: #FBF8F7;
+  --color-light-surface-container-low: #F6F3F1;
+  --color-light-surface-container: #F2EEEB;
+  --color-light-surface-container-high: #EEE8E5;
+  --color-light-surface-container-highest: #E9E3DF;
+  --color-light-on-surface: #1C1917;
+  --color-light-on-surface-variant: #4C433E;
+  --color-light-outline: #7F736C;
+  --color-light-outline-variant: #E7DFDA;
+  --color-hero: #431407;
+  --color-hero-glow: #FB923C;
+  --color-hero-ring: #FDBA74;
+  --color-module-finance: #C2410C;
+  --color-module-finance-soft: #FFEDD5;
+  --color-on-module-finance-soft: #7C2D12;
+  --color-module-tasks: #B45309;
+  --color-module-tasks-soft: #FEF3C7;
+  --color-on-module-tasks-soft: #78350F;
+  --color-module-planner: #B91C1C;
+  --color-module-planner-soft: #FEE2E2;
+  --color-on-module-planner-soft: #7F1D1D;
+  --color-module-health: #A21CAF;
+  --color-module-health-soft: #FAE8FF;
+  --color-on-module-health-soft: #701A75;
+  --color-module-spiritual: #A16207;
+  --color-module-spiritual-soft: #FEF9C3;
+  --color-on-module-spiritual-soft: #713F12;
+  --color-module-notes: #78716C;
+  --color-module-notes-soft: #F5F5F4;
+  --color-on-module-notes-soft: #292524;
+  --color-accent: #FCD34D;
+  --color-accent-soft: #FEF3C7;
+  --color-on-accent-soft: #78350F;
+}
+html[data-theme="orange"].dark {
+  --color-dark-primary: #FDBA74;
+  --color-dark-on-primary: #431407;
+  --color-dark-primary-container: #9A3412;
+  --color-dark-on-primary-container: #FFEDD5;
+  --color-dark-secondary: #CFBCAF;
+  --color-dark-secondary-container: #4C4038;
+  --color-dark-on-secondary-container: #E4D6CD;
+  --color-dark-background: #151311;
+  --color-dark-surface: #151311;
+  --color-dark-surface-container-lowest: #100E0C;
+  --color-dark-surface-container-low: #1D1916;
+  --color-dark-surface-container: #221E1B;
+  --color-dark-surface-container-high: #2C2723;
+  --color-dark-surface-container-highest: #37312D;
+  --color-dark-on-surface: #E3E0DE;
+  --color-dark-on-surface-variant: #C8C1BC;
+  --color-dark-outline: #938B85;
+  --color-dark-outline-variant: #39322D;
+  --color-module-finance-soft: #3A1D0E;
+  --color-on-module-finance-soft: #FDBA74;
+  --color-module-tasks-soft: #362511;
+  --color-on-module-tasks-soft: #FCD34D;
+  --color-module-planner-soft: #3B181A;
+  --color-on-module-planner-soft: #FCA5A5;
+  --color-module-health-soft: #3B1442;
+  --color-on-module-health-soft: #F0ABFC;
+  --color-module-spiritual-soft: #33290E;
+  --color-on-module-spiritual-soft: #FDE047;
+  --color-module-notes-soft: #292524;
+  --color-on-module-notes-soft: #D6D3D1;
+  --color-accent-soft: #362511;
+  --color-on-accent-soft: #FDE68A;
+}
+
 /* Layout density override (F21) */
 html[data-density="Compact"] {
   --spacing-gutter-md: 8px;
@@ -224,11 +534,11 @@ html[data-density="Compact"] {
 
 /* Font family overrides (F21) */
 html[data-font="Plus Jakarta Sans"] {
-  --font-display: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-headline: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-title: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
-  --font-label: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-jakarta), "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
 html[data-font="Spline Sans Mono"] {

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHero } from "@/components/PageHero";
 import { Segmented } from "@/components/Segmented";
 import { useGabay } from "@/lib/store";
 import type { LayoutDensity, PlannerTab } from "@/lib/types";
@@ -29,6 +30,11 @@ export default function PlannerPage() {
     }
   };
 
+  const prioDone = state.planner.priorities.filter((x) => x.done).length;
+  const prioTotal = state.planner.priorities.length;
+  const habitsDone = state.planner.habits.filter((x) => x.done).length;
+  const habitsTotal = state.planner.habits.length;
+
   return (
     <AppShell>
       {/* Header + Planner Tabs + Layout Density */}
@@ -55,6 +61,26 @@ export default function PlannerPage() {
           <Segmented label="Layout density" value={density} onChange={setDensity} options={["Spacious", "Compact"] as LayoutDensity[]} />
         </div>
       </section>
+
+      <PageHero
+        ariaLabel="Planner overview"
+        label="Priorities done today"
+        value={
+          <>
+            {prioDone}
+            <span className="text-white/60 text-3xl"> / {prioTotal}</span>
+          </>
+        }
+        pills={[
+          { text: `${habitsDone} of ${habitsTotal} habits`, tone: habitsDone === habitsTotal && habitsTotal > 0 ? "good" : "neutral" },
+          ...(state.planner.mood ? [{ text: `Mood: ${state.planner.mood}`, tone: "neutral" as const }] : []),
+        ]}
+        ring={{
+          pct: habitsTotal ? (habitsDone / habitsTotal) * 100 : 0,
+          caption: "habits",
+          ariaLabel: "Share of daily habits done",
+        }}
+      />
 
       {/* Planner 2-Column Layout */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">

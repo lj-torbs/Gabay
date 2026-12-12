@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHero } from "@/components/PageHero";
 import { Select } from "@/components/Select";
 import { useGabay } from "@/lib/store";
 import type { NoteFontStyle, NoteTextSize } from "@/lib/types";
@@ -156,8 +157,23 @@ export default function NotesPage() {
     setChecklistError("");
   };
 
+  const liveNotes = state.notes.filter((n) => !n.archived);
+  const pinnedNotes = liveNotes.filter((n) => n.pinned).length;
+  const folderCount = new Set(liveNotes.map((n) => n.folder)).size;
+
   return (
     <AppShell>
+      <PageHero
+        ariaLabel="Notes overview"
+        label="Notes"
+        value={liveNotes.length}
+        pills={[
+          { text: `${pinnedNotes} pinned`, tone: "neutral" },
+          { text: `${folderCount} ${folderCount === 1 ? "folder" : "folders"}`, tone: "neutral" },
+        ]}
+        className="py-gutter-lg"
+      />
+
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch min-h-[720px]">
         {/* Left Pane: Search, Folders, Notes List */}
         <aside className="lg:col-span-4 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-base">

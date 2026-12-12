@@ -165,10 +165,10 @@ export default function BillsPage() {
       {/* Hero: what is still to pay and when it lands */}
       <section
         aria-label="Bills summary"
-        className="relative overflow-hidden rounded-2xl bg-teal-950 text-white p-gutter-xl flex flex-col gap-gutter-lg"
+        className="relative overflow-hidden rounded-2xl bg-hero text-white p-gutter-xl flex flex-col gap-gutter-lg"
       >
         <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 w-80 h-80 rounded-full bg-white/[0.06]" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-32 w-72 h-72 rounded-full bg-teal-400/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-32 w-72 h-72 rounded-full bg-hero-glow/10" />
 
         <div className="relative flex flex-wrap items-center justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs min-w-0">
@@ -195,11 +195,11 @@ export default function BillsPage() {
 
           <div
             className="relative w-36 h-36 shrink-0 rounded-full grid place-items-center"
-            style={{ background: `conic-gradient(#5eead4 ${summary.paidPct}%, rgba(255,255,255,0.14) 0)` }}
+            style={{ background: `conic-gradient(var(--color-hero-ring) ${summary.paidPct}%, rgba(255,255,255,0.14) 0)` }}
             role="img"
             aria-label={`${summary.paidPct}% of this month's bills paid`}
           >
-            <span className="absolute inset-[10px] rounded-full bg-teal-950" />
+            <span className="absolute inset-[10px] rounded-full bg-hero" />
             <span className="relative flex flex-col items-center leading-tight">
               <span className="font-display text-headline-lg tabular-nums">{summary.paidPct}%</span>
               <span className="font-label text-label-sm text-white/70">paid</span>
@@ -235,7 +235,7 @@ export default function BillsPage() {
                 key={b.id}
                 title={`${b.name} · ${b.dueDate} · ${formatCurrency(b.amount, { minimumFractionDigits: 2 })} · ${b.status}`}
                 className={cn(
-                  "absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-teal-950",
+                  "absolute top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-hero",
                   b.status === "Paid"
                     ? "bg-emerald-300"
                     : b.status === "Overdue"

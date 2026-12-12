@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountSecurity } from "@/components/AccountSecurity";
 import React, { useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Select } from "@/components/Select";
@@ -7,10 +8,11 @@ import { Avatar } from "@/components/Avatar";
 import { DateField } from "@/components/DateTimeFields";
 import { Modal } from "@/components/Modal";
 import { MODULE_LABELS } from "@/lib/navigation";
-import { ANCHOR_TODAY_ISO } from "@/lib/utils";
+import { ANCHOR_TODAY_ISO, cn } from "@/lib/utils";
 import { DEFAULT_STATE, useGabay } from "@/lib/store";
 import type {
   FontFamilySetting,
+  ThemeSetting,
   LayoutDensity,
   ModuleKey,
   SpiritualCustomization,
@@ -90,6 +92,14 @@ const PROFILE_FIELDS: {
   { field: "region", label: "State / Province", autoComplete: "address-level1" },
   { field: "postalCode", label: "Postal code", autoComplete: "postal-code" },
   { field: "country", label: "Country", autoComplete: "country-name" },
+];
+
+const THEME_PRESETS: Array<{ value: ThemeSetting; label: string; hint: string; main: string; hero: string }> = [
+  { value: "teal", label: "Teal", hint: "Calm default", main: "#0F766E", hero: "#042F2E" },
+  { value: "blue", label: "Blue", hint: "Focused", main: "#1D4ED8", hero: "#172554" },
+  { value: "purple", label: "Purple", hint: "Creative", main: "#7E22CE", hero: "#3B0764" },
+  { value: "red", label: "Red", hint: "Bold", main: "#B91C1C", hero: "#450A0A" },
+  { value: "orange", label: "Orange", hint: "Warm", main: "#C2410C", hero: "#431407" },
 ];
 
 export default function SettingsPage() {
@@ -281,7 +291,7 @@ export default function SettingsPage() {
             Settings
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Profile, appearance, modules, reflection customization, and data portability.
+            Account, profile, appearance, modules, reflection customization, and data portability.
           </p>
         </header>
 
@@ -380,6 +390,52 @@ export default function SettingsPage() {
                 <option value="Spacious">Spacious</option>
                 <option value="Compact">Compact</option>
               </Select>
+            </div>
+          </div>
+
+          <div role="radiogroup" aria-label="Color theme" className="flex flex-col gap-gutter-sm">
+            <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Color theme
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-gutter-sm">
+              {THEME_PRESETS.map((t) => {
+                const active = state.settings.theme === t.value;
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => updateSettings({ theme: t.value })}
+                    className={cn(
+                      "group flex items-center gap-gutter-sm rounded-lg border p-gutter-sm text-left transition-all duration-150 ease-out active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary",
+                      active
+                        ? "border-light-primary dark:border-dark-primary bg-light-primary-container/50 dark:bg-dark-primary-container/30"
+                        : "border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container"
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="relative w-10 h-10 shrink-0 rounded-full overflow-hidden ring-2 ring-white/70 dark:ring-white/10 shadow-sm"
+                      style={{ background: `linear-gradient(135deg, ${t.main} 0 55%, ${t.hero} 55% 100%)` }}
+                    >
+                      {active && (
+                        <span className="absolute inset-0 grid place-items-center bg-black/25 text-white">
+                          <span className="material-symbols-outlined text-[20px]">check</span>
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                        {t.label}
+                      </span>
+                      <span className="block font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                        {t.hint}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -666,6 +722,8 @@ export default function SettingsPage() {
           </form>
         </section>
 
+        <AccountSecurity />
+
         {/* Data Export, Backup & Danger Zone */}
         <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm hover:shadow-md transition-[box-shadow,border-color,background-color] duration-200 ease-out flex flex-col gap-gutter-md">
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
@@ -703,14 +761,14 @@ export default function SettingsPage() {
           </div>
           <div className="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Reset your local workspace or clear custom account data.
+              Clear everything stored in your workspace. Your account stays.
             </span>
             <button
               type="button"
               onClick={() => setResetModalOpen(true)}
               className="px-gutter-base py-gutter-xs rounded-DEFAULT bg-danger-soft text-on-danger-soft font-label text-label-md hover:opacity-90 transition-all duration-150 ease-out active:scale-[0.98]"
             >
-              Reset workspace / Delete account
+              Clear all data
             </button>
           </div>
         </section>
@@ -830,8 +888,8 @@ export default function SettingsPage() {
       <Modal
         open={resetModalOpen}
         onClose={() => setResetModalOpen(false)}
-        title="Reset workspace & local data?"
-        description="This action restores Gabay's default sample workspace and erases your locally saved edits."
+        title="Clear all your data?"
+        description="This removes your transactions, tasks, notes, health logs and everything else from your account. Your profile and appearance settings are kept."
       >
         <div className="flex flex-col gap-gutter-base">
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -850,7 +908,7 @@ export default function SettingsPage() {
               onClick={handleConfirmReset}
               className="px-gutter-base py-gutter-sm rounded-DEFAULT bg-danger text-on-danger font-label text-label-md hover:opacity-95 transition-all duration-150 ease-out active:scale-[0.98]"
             >
-              Confirm reset
+              Clear all data
             </button>
           </div>
         </div>

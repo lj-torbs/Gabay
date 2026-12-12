@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHero } from "@/components/PageHero";
 import { DateField } from "@/components/DateTimeFields";
 import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
@@ -136,6 +137,23 @@ export default function HealthPage() {
           <span className="font-label text-label-lg">Log health entry</span>
         </button>
       </section>
+
+      <PageHero
+        ariaLabel="Today's health overview"
+        label="Water today"
+        value={
+          <>
+            {health.waterGlasses}
+            <span className="text-white/60 text-3xl"> / {health.waterGoal} glasses</span>
+          </>
+        }
+        pills={[
+          { text: `${health.sleepHours}h sleep`, tone: health.sleepHours >= health.sleepGoalHours ? "good" : "warn" },
+          { text: `${health.exerciseMinutes} min exercise`, tone: "neutral" },
+          { text: `${takenCount} of ${health.medications.length} medications`, tone: takenCount === health.medications.length ? "good" : "neutral" },
+        ]}
+        ring={{ pct: waterPct, caption: "hydrated", ariaLabel: "Water goal progress" }}
+      />
 
       {/* Balanced 6-Card Daily Metric Grid */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px rounded-xl overflow-hidden bg-black/10 dark:bg-white/10">

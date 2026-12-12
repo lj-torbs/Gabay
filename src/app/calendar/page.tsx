@@ -6,6 +6,7 @@ import { Segmented } from "@/components/Segmented";
 import { DateField, TimeField } from "@/components/DateTimeFields";
 import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
+import { PageHero } from "@/components/PageHero";
 import { useGabay } from "@/lib/store";
 import type { CalendarEventCategory, WorkspaceScope } from "@/lib/types";
 import {
@@ -178,6 +179,15 @@ export default function CalendarPage() {
     return map;
   }, [unifiedItems]);
 
+  const todayItems = itemsByDate.get(ANCHOR_TODAY_ISO) ?? [];
+  const upcoming = [...unifiedItems]
+    .filter((i) => i.dateISO > ANCHOR_TODAY_ISO)
+    .sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time))
+    .slice(0, 3);
+  const monthCount = unifiedItems.filter((i) =>
+    i.dateISO.startsWith(`${viewedYear}-${String(viewedMonthIndex + 1).padStart(2, "0")}`)
+  ).length;
+
   const weekDates = useMemo(() => {
     const parsed = parseISODateUTC(selectedDateISO) ?? parseISODateUTC(ANCHOR_TODAY_ISO)!;
     const weekday = parsed.getUTCDay();
@@ -297,6 +307,35 @@ export default function CalendarPage() {
           </button>
         </div>
       </section>
+
+      <PageHero
+        ariaLabel="Calendar overview"
+        label={`Today · ${formatFullDisplayDate(ANCHOR_TODAY_ISO)}`}
+        value={
+          <>
+            {todayItems.length}
+            <span className="text-white/60 text-3xl"> {todayItems.length === 1 ? "item" : "items"}</span>
+          </>
+        }
+        pills={[{ text: `${monthCount} this month`, tone: "neutral" }]}
+      >
+        {upcoming.length > 0 && (
+          <>
+            <span className="font-label text-label-md uppercase tracking-wider text-white/70">Coming up</span>
+            <ul className="grid grid-cols-1 sm:grid-cols-3 sm:divide-x divide-white/15 rounded-xl bg-white/5">
+              {upcoming.map((i) => (
+                <li key={i.id} className="px-gutter-base py-gutter-sm min-w-0">
+                  <p className="font-body text-body-md truncate">{i.title}</p>
+                  <p className="font-mono text-label-sm text-white/65">
+                    {formatFullDisplayDate(i.dateISO)}
+                    {i.time ? ` · ${i.time}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </PageHero>
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
         {/* Main Calendar Grid (8 cols) */}

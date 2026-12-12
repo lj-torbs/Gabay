@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHero } from "@/components/PageHero";
 import { useGabay } from "@/lib/store";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -98,6 +99,12 @@ export default function LoansPage() {
       ? Math.min(100, Math.round((paidAmount / activeLoan.total) * 100))
       : 0;
 
+  const totalOwed = loans.reduce((n, l) => n + l.remaining, 0);
+  const totalBorrowed = loans.reduce((n, l) => n + l.total, 0);
+  const repaidPct = totalBorrowed > 0 ? ((totalBorrowed - totalOwed) / totalBorrowed) * 100 : 0;
+  const nextLoan = [...loans].sort((a, b) => a.nextDueISO.localeCompare(b.nextDueISO))[0];
+  const overdueCount = loans.filter((l) => l.status === "Overdue").length;
+
   return (
     <AppShell>
       <section className="flex flex-col gap-gutter-xs">
@@ -115,6 +122,22 @@ export default function LoansPage() {
           Track balances, interest rates, payoff progress, and upcoming installments.
         </p>
       </section>
+
+      {loans.length > 0 && (
+        <PageHero
+          ariaLabel="Loans overview"
+          label="Total still owed"
+          value={formatCurrency(totalOwed)}
+          note={`of ${formatCurrency(totalBorrowed)} borrowed`}
+          pills={[
+            ...(nextLoan ? [{ text: `Next: ${nextLoan.lender} · ${nextLoan.nextDue}`, tone: "neutral" as const }] : []),
+            ...(overdueCount > 0
+              ? [{ text: `${overdueCount} overdue`, tone: "bad" as const }]
+              : [{ text: "All current", tone: "good" as const }]),
+          ]}
+          ring={{ pct: repaidPct, caption: "repaid", ariaLabel: "Share of all loans repaid" }}
+        />
+      )}
 
       {loans.length === 0 || !activeLoan ? (
         <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-xl text-center">

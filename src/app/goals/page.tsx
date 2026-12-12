@@ -7,16 +7,22 @@ import { DateField } from "@/components/DateTimeFields";
 import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
-import type { GoalCategory, GoalTimeframe, WorkspaceScope } from "@/lib/types";
+import type { GoalItem, GoalCategory, GoalTimeframe, WorkspaceScope } from "@/lib/types";
 import { ANCHOR_TODAY_ISO, cn, formatFullDisplayDate } from "@/lib/utils";
 
-const CATEGORY_BADGES: Record<GoalCategory, string> = {
-  Work: "bg-module-tasks-soft text-on-module-tasks-soft",
-  Personal: "bg-module-planner-soft text-on-module-planner-soft",
-  Financial: "bg-module-finance-soft text-on-module-finance-soft",
-  Health: "bg-module-health-soft text-on-module-health-soft",
-  Spiritual: "bg-module-spiritual-soft text-on-module-spiritual-soft",
+const CATEGORY_STYLE: Record<GoalCategory, { color: string; icon: string }> = {
+  Work: { color: "var(--color-module-tasks)", icon: "work" },
+  Personal: { color: "var(--color-module-planner)", icon: "person" },
+  Financial: { color: "var(--color-module-finance)", icon: "payments" },
+  Health: { color: "var(--color-module-health)", icon: "favorite" },
+  Spiritual: { color: "var(--color-module-spiritual)", icon: "self_improvement" },
 };
+
+function goalPct(g: GoalItem): number {
+  const done = g.milestones.filter((m) => m.done).length;
+  if (g.milestones.length) return Math.round((done / g.milestones.length) * 100);
+  return g.target ? Math.min(100, Math.round(((g.current ?? 0) / g.target) * 100)) : 0;
+}
 
 export default function GoalsPage() {
   const { state, addGoal, toggleGoalMilestone } = useGabay();
@@ -35,6 +41,15 @@ export default function GoalsPage() {
     timeframe === "All"
       ? state.goals
       : state.goals.filter((g) => g.timeframe === timeframe);
+
+  const stats = (() => {
+    const total = visibleGoals.length;
+    const complete = visibleGoals.filter((g) => goalPct(g) >= 100).length;
+    const milestones = visibleGoals.reduce((n, g) => n + g.milestones.length, 0);
+    const milestonesDone = visibleGoals.reduce((n, g) => n + g.milestones.filter((m) => m.done).length, 0);
+    const avg = total ? Math.round(visibleGoals.reduce((n, g) => n + goalPct(g), 0) / total) : 0;
+    return { total, complete, milestones, milestonesDone, avg };
+  })();
 
   const openModal = () => {
     setFormError("");
@@ -121,6 +136,44 @@ export default function GoalsPage() {
         </div>
       </section>
 
+      {/* Lead surface */}
+      {visibleGoals.length > 0 && (
+        <section
+          aria-label="Goals overview"
+          className="relative overflow-hidden rounded-2xl bg-hero text-white p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-lg"
+        >
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 w-64 h-64 rounded-full bg-white/5" />
+          <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-32 w-72 h-72 rounded-full bg-hero-glow/10" />
+          <div className="relative flex flex-col gap-gutter-sm min-w-0">
+            <span className="font-label text-label-md uppercase tracking-wider text-white/70">
+              {timeframe === "All" ? "All goals" : `${timeframe} goals`}
+            </span>
+            <span className="font-display text-5xl font-bold tabular-nums leading-none">
+              {stats.complete}
+              <span className="text-white/60 text-3xl"> / {stats.total}</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <span className="px-gutter-md py-1 rounded-full bg-white/15 font-label text-label-md tabular-nums">
+                {stats.milestonesDone} of {stats.milestones} milestones done
+              </span>
+              <span className="font-body text-body-sm text-white/70">goals complete</span>
+            </div>
+          </div>
+          <div
+            role="img"
+            aria-label={`${stats.avg}% average progress`}
+            className="relative w-28 h-28 shrink-0 rounded-full grid place-items-center"
+            style={{ background: `conic-gradient(var(--color-hero-ring) ${stats.avg}%, rgba(255,255,255,0.14) 0)` }}
+          >
+            <span className="absolute inset-[10px] rounded-full bg-hero" />
+            <span className="relative flex flex-col items-center leading-none">
+              <span className="font-display text-2xl font-bold tabular-nums">{stats.avg}%</span>
+              <span className="font-label text-label-sm text-white/60 mt-1">average</span>
+            </span>
+          </div>
+        </section>
+      )}
+
       {/* Goals Grid */}
       {visibleGoals.length === 0 ? (
         <section className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
@@ -138,71 +191,77 @@ export default function GoalsPage() {
       ) : (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
           {visibleGoals.map((goal) => {
-            const doneCount = goal.milestones.filter((m) => m.done).length;
-            const pct = goal.milestones.length
-              ? Math.round((doneCount / goal.milestones.length) * 100)
-              : goal.target
-              ? Math.min(100, Math.round(((goal.current ?? 0) / goal.target) * 100))
-              : 0;
+            const pct = goalPct(goal);
+            const { color, icon } = CATEGORY_STYLE[goal.category];
+            const done = pct >= 100;
 
             return (
-              <article
+              <section
                 key={goal.id}
-                className="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-base h-full transition-[box-shadow,border-color,background-color] duration-200 ease-out hover:shadow-md"
+                aria-label={goal.title}
+                className="rounded-2xl p-gutter-lg flex flex-col gap-gutter-base h-full"
+                style={{ backgroundColor: `color-mix(in srgb, ${color} 9%, transparent)` }}
               >
-                <header className="flex items-start justify-between gap-gutter-sm">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-gutter-xs mb-1.5">
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-full font-label text-label-sm",
-                          CATEGORY_BADGES[goal.category]
-                        )}
-                      >
-                        {goal.category}
+                <div className="flex items-start justify-between gap-gutter-sm">
+                  <div className="flex items-start gap-gutter-sm min-w-0">
+                    <span
+                      className="w-10 h-10 rounded-xl text-white inline-flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: color }}
+                    >
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        {done ? "check_circle" : icon}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {goal.timeframe}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize">
-                        {goal.scope}
-                      </span>
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        {goal.title}
+                      </h2>
+                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        Due {goal.deadline}
+                      </p>
                     </div>
-                    <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                      {goal.title}
-                    </h2>
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Due {goal.deadline}
-                    </p>
                   </div>
-                  <span className="font-mono text-title-md text-module-tasks dark:text-on-module-tasks-soft tabular-nums shrink-0">
-                    {pct}%
-                  </span>
-                </header>
-
-                <div
-                  role="progressbar"
-                  aria-valuenow={pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`${goal.title} progress`}
-                  className="w-full h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden"
-                >
                   <div
-                    className="h-full rounded-full bg-module-tasks dark:bg-dark-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
-                    style={{ width: `${pct}%` }}
-                  />
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${goal.title} progress`}
+                    className="relative w-14 h-14 shrink-0 rounded-full grid place-items-center"
+                    style={{ background: `conic-gradient(${color} ${pct}%, color-mix(in srgb, ${color} 18%, transparent) 0)` }}
+                  >
+                    <span className="absolute inset-[6px] rounded-full bg-light-background dark:bg-dark-background" />
+                    <span className="relative font-mono text-label-sm font-semibold tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                      {pct}%
+                    </span>
+                  </div>
                 </div>
 
-                <ul className="flex flex-col gap-gutter-xs">
+                <div className="flex flex-wrap items-center gap-gutter-xs">
+                  <span
+                    className="px-2 py-0.5 rounded-full font-label text-label-sm text-white"
+                    style={{ backgroundColor: color }}
+                  >
+                    {goal.category}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/70 dark:bg-white/10 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
+                    {goal.timeframe}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white/70 dark:bg-white/10 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize">
+                    {goal.scope}
+                  </span>
+                </div>
+
+                <ul className="flex flex-col divide-y divide-black/10 dark:divide-white/10">
                   {goal.milestones.map((m) => (
                     <li key={m.id}>
-                      <label className="flex items-center gap-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer">
+                      <label className="flex items-center gap-gutter-sm py-gutter-sm font-body text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer">
                         <input
                           type="checkbox"
                           checked={m.done}
                           onChange={() => toggleGoalMilestone(goal.id, m.id)}
-                          className="rounded border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-primary transition-colors duration-150 ease-out"
+                          className="w-4 h-4 rounded"
+                          style={{ accentColor: color }}
                         />
                         <span
                           className={cn(
@@ -217,7 +276,7 @@ export default function GoalsPage() {
                     </li>
                   ))}
                 </ul>
-              </article>
+              </section>
             );
           })}
         </section>

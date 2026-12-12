@@ -1,0 +1,134 @@
+// End-to-end check of the auth and data API against a running dev server.
+//   node --env-file=.env.local scripts/smoke-test.mjs [http://localhost:3000]
+// Creates throwaway accounts with random emails, then deletes them.
+import { randomBytes } from "node:crypto";
+import postgres from "postgres";
+
+const BASE = process.argv[2] ?? "http://localhost:3000";
+const ORIGIN = new URL(BASE).origin;
+let failures = 0;
+const check = (name, ok, extra = "") => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  " + extra : ""}`);
+  if (!ok) failures++;
+};
+
+class Client {
+  jar = new Map();
+  async fetch(path, init = {}) {
+    const headers = { Origin: ORIGIN, ...(init.headers ?? {}) };
+    if (this.jar.size) headers.Cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    const res = await fetch(BASE + path, { ...init, headers, redirect: "manual" });
+    for (const c of res.headers.getSetCookie?.() ?? []) {
+      const [pair] = c.split(";");
+      const i = pair.indexOf("=");
+      const name = pair.slice(0, i), value = pair.slice(i + 1);
+      if (value === "" || /max-age=0|expires=thu, 01 jan 1970/i.test(c)) this.jar.delete(name);
+      else this.jar.set(name, value);
+    }
+    return res;
+  }
+  json(path, method, body) {
+    return this.fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+  async login(email, password) {
+    const csrf = await (await this.fetch("/api/auth/csrf")).json();
+    const form = new URLSearchParams({ csrfToken: csrf.csrfToken, email, password, json: "true" });
+    const res = await this.fetch("/api/auth/callback/credentials", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form,
+    });
+    return this.jar.has("authjs.session-token") || this.jar.has("__Secure-authjs.session-token") ? "ok" : `no-session(${res.status})`;
+  }
+}
+
+const email = `smoke-${randomBytes(4).toString("hex")}@example.com`;
+const email2 = `smoke-${randomBytes(4).toString("hex")}@example.com`;
+const password = `Pw-${randomBytes(9).toString("base64url")}`;
+const sql = postgres(process.env.DATABASE_URL);
+
+try {
+  const a = new Client();
+  const b = new Client();
+
+  let r = await a.json("/api/register", "POST", { name: "Smoke A", email, password: "short" });
+  check("weak password rejected", r.status === 400);
+  r = await a.json("/api/register", "POST", { name: "Smoke A", email, password });
+  check("register ok", r.status === 201);
+  r = await a.json("/api/register", "POST", { name: "Smoke A", email, password });
+  check("duplicate email rejected", r.status === 409);
+  r = await b.json("/api/register", "POST", { name: "Smoke B", email: email2, password });
+  check("second account registered", r.status === 201);
+
+  r = await a.fetch("/api/data");
+  check("data requires session", r.status === 401);
+  check("login ok", (await a.login(email, password)) === "ok");
+  check("login (user B) ok", (await b.login(email2, password)) === "ok");
+  r = await a.fetch("/api/me");
+  check("/api/me returns user", r.status === 200 && (await r.json()).user.email === email);
+
+  const tasks = [{ id: "t1", title: "Test", priority: "High", dueDate: "Today", dueDateISO: "2026-12-12", category: "Work", status: "To do", scope: "personal", notes: "secret note", subtasks: [] }];
+  r = await a.json("/api/data/tasks", "PUT", { data: tasks, revision: 0 });
+  check("write new module -> revision 1", r.status === 200 && (await r.json()).revision === 1);
+  r = await a.json("/api/data/tasks", "PUT", { data: tasks, revision: 0 });
+  check("stale revision -> 409", r.status === 409);
+  r = await a.json("/api/data/tasks", "PUT", { data: tasks, revision: 1 });
+  check("update with right revision -> 2", r.status === 200 && (await r.json()).revision === 2);
+  r = await a.json("/api/data/tasks", "PUT", { data: [{ id: "x" }], revision: 2 });
+  check("invalid shape -> 422", r.status === 422);
+  r = await a.json("/api/data/nope", "PUT", { data: [], revision: 0 });
+  check("unknown module -> 404", r.status === 404);
+  r = await a.fetch("/api/data/tasks", { method: "PUT", headers: { "Content-Type": "application/json", Origin: "https://evil.example" }, body: JSON.stringify({ data: tasks, revision: 2 }) });
+  check("foreign Origin -> 403", r.status === 403);
+
+  r = await a.fetch("/api/data");
+  const got = await r.json();
+  check("read back own data", got.modules.tasks?.data?.[0]?.notes === "secret note" && got.modules.tasks.revision === 2);
+  r = await b.fetch("/api/data");
+  check("other user sees none of it", Object.keys((await r.json()).modules).length === 0);
+
+  const [row] = await sql`select payload from user_data where module = 'tasks'`;
+  check("stored value is ciphertext", row && row.payload.startsWith("v1.") && !row.payload.includes("secret note"));
+  const [pw] = await sql`select password_hash from users where email = ${email}`;
+  check("password stored as scrypt hash", pw.password_hash.startsWith("scrypt$") && !pw.password_hash.includes(password));
+
+  // Ciphertext moved to another user must not decrypt.
+  await sql`insert into user_data (user_id, module, payload) select (select id from users where email = ${email2}), 'tasks', payload from user_data where module = 'tasks' and user_id = (select id from users where email = ${email})`;
+  r = await b.fetch("/api/data");
+  check("copied ciphertext is rejected for another user", r.status === 500);
+  await sql`delete from user_data where user_id = (select id from users where email = ${email2})`;
+
+  r = await a.json("/api/import", "POST", { modules: { tasks } });
+  check("import refused when data exists", r.status === 409);
+
+  // Lockout
+  const c = new Client();
+  for (let i = 0; i < 5; i++) await c.login(email2, "wrong-password-" + i);
+  check("correct password refused while locked", (await c.login(email2, password)) !== "ok");
+  await sql`update users set locked_until = null, failed_logins = 0 where email = ${email2}`;
+  await sql`delete from rate_limits where key like 'login:%'`;
+
+  // Password change revokes the old session
+  r = await a.json("/api/account/password", "POST", { currentPassword: "wrong", newPassword: "Another-Good-Pass-1" });
+  check("wrong current password refused", r.status === 403);
+  r = await a.json("/api/account/password", "POST", { currentPassword: password, newPassword: "Another-Good-Pass-1" });
+  check("password changed", r.status === 200);
+  r = await a.fetch("/api/data");
+  check("old session invalid after password change", r.status === 401);
+  const a2 = new Client();
+  check("login with new password", (await a2.login(email, "Another-Good-Pass-1")) === "ok");
+  r = await a2.fetch("/api/account/export");
+  check("export includes data", r.status === 200 && (await r.json()).modules.tasks?.[0]?.notes === "secret note");
+  r = await a2.json("/api/account", "DELETE", { confirmEmail: "wrong@example.com", password: "Another-Good-Pass-1" });
+  check("delete needs matching email", r.status === 400);
+  r = await a2.json("/api/account", "DELETE", { confirmEmail: email, password: "Another-Good-Pass-1" });
+  check("account deleted", r.status === 200);
+  const [left] = await sql`select count(*)::int as n from user_data where module = 'tasks' and user_id not in (select id from users)`;
+  check("no orphaned data left", left.n === 0);
+} finally {
+  await sql`delete from users where email in (${email}, ${email2})`;
+  await sql`delete from rate_limits where key like 'login:%' or key like 'register:%' or key like 'write:%' or key like 'password:%' or key like 'delete:%'`;
+  await sql.end();
+}
+console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
+process.exit(failures === 0 ? 0 : 1);

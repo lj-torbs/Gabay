@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHero } from "@/components/PageHero";
 import { DateField, TimeField } from "@/components/DateTimeFields";
 import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
@@ -30,6 +31,11 @@ export default function RemindersPage() {
   const [repeat, setRepeat] = useState("None");
   const [notifyBy, setNotifyBy] = useState<ReminderItem["notifyBy"]>("Push");
   const [formError, setFormError] = useState("");
+
+  const todayCount = state.reminders.filter((r) => r.group === "Today").length;
+  const upcomingCount = state.reminders.filter((r) => r.group === "Upcoming").length;
+  const completedCount = state.reminders.filter((r) => r.group === "Completed").length;
+  const remindersTotal = state.reminders.length;
 
   const openModal = () => {
     setFormError("");
@@ -115,6 +121,21 @@ export default function RemindersPage() {
           Create reminder
         </button>
       </section>
+
+      <PageHero
+        ariaLabel="Reminders overview"
+        label="Due today"
+        value={todayCount}
+        pills={[
+          { text: `${upcomingCount} upcoming`, tone: "neutral" },
+          { text: `${completedCount} completed`, tone: completedCount > 0 ? "good" : "neutral" },
+        ]}
+        ring={{
+          pct: remindersTotal ? (completedCount / remindersTotal) * 100 : 0,
+          caption: "done",
+          ariaLabel: "Share of reminders completed",
+        }}
+      />
 
       {/* Reminder Groups */}
       <section className="flex flex-col gap-gutter-lg">
@@ -228,7 +249,7 @@ export default function RemindersPage() {
               </label>
               <DateField
                 id="rem-date"
-                
+
                 value={dateISO}
                 onChange={(e) => {
                   setDateISO(e.target.value);
@@ -247,7 +268,7 @@ export default function RemindersPage() {
               </label>
               <TimeField
                 id="rem-time"
-                
+
                 value={time}
                 onChange={(e) => {
                   setTime(e.target.value);

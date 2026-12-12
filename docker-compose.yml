@@ -1,0 +1,16 @@
+# Local Postgres for Gabay. Password comes from .env.local (GABAY_DB_PASSWORD).
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: gabay-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gabay
+      POSTGRES_DB: gabay
+      POSTGRES_PASSWORD: ${GABAY_DB_PASSWORD:?set GABAY_DB_PASSWORD in .env.local}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - gabay_pgdata:/var/lib/postgresql/data
+volumes:
+  gabay_pgdata:

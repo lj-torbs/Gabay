@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { DateField } from "@/components/DateTimeFields";
 import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
+import { PageHero } from "@/components/PageHero";
 import { useGabay } from "@/lib/store";
 import type { Transaction, TransactionType, WorkspaceScope } from "@/lib/types";
 import {
@@ -95,6 +96,8 @@ export default function FinancesPage() {
     }
     return totals;
   }, [activeTransactions]);
+
+  const totalBalance = Object.values(accountBalances).reduce((a, b) => a + b, 0);
 
   const monthlyCashflow = useMemo(() => {
     let income = 0;
@@ -306,56 +309,43 @@ export default function FinancesPage() {
         </button>
       </section>
 
-      {/* Account Balances Row */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-px rounded-xl overflow-hidden bg-black/10 dark:bg-white/10">
-        <article className="bg-module-finance-soft rounded-none shadow-none border-0 p-gutter-lg flex items-center justify-between h-full">
-          <div className="flex flex-col gap-1">
-            <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Checking account
-            </span>
-            <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
-              {formatCurrency(accountBalances.Checking, { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-          <span className="w-10 h-10 rounded-full bg-white/60 dark:bg-white/10 text-on-module-finance-soft inline-flex items-center justify-center">
-            <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-              account_balance
-            </span>
-          </span>
-        </article>
-
-        <article className="bg-module-finance-soft rounded-none shadow-none border-0 p-gutter-lg flex items-center justify-between h-full">
-          <div className="flex flex-col gap-1">
-            <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              High-yield savings
-            </span>
-            <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
-              {formatCurrency(accountBalances["High-yield savings"], { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-          <span className="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container inline-flex items-center justify-center">
-            <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-              savings
-            </span>
-          </span>
-        </article>
-
-        <article className="bg-module-finance-soft rounded-none shadow-none border-0 p-gutter-lg flex items-center justify-between h-full">
-          <div className="flex flex-col gap-1">
-            <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Cash &amp; e-wallet
-            </span>
-            <span className="font-title text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
-              {formatCurrency(accountBalances["E-wallet"], { minimumFractionDigits: 2 })}
-            </span>
-          </div>
-          <span className="w-10 h-10 rounded-full bg-accent-soft text-on-accent-soft inline-flex items-center justify-center">
-            <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-              payments
-            </span>
-          </span>
-        </article>
-      </section>
+      {/* Lead surface */}
+      <PageHero
+        ariaLabel="Account overview"
+        label="Total across accounts"
+        value={formatCurrency(totalBalance, { minimumFractionDigits: 2 })}
+        pills={[
+          { text: `${formatCurrency(monthlyCashflow.income)} in`, tone: "good" },
+          { text: `${formatCurrency(monthlyCashflow.expense)} out`, tone: "neutral" },
+          {
+            text: `${monthlyCashflow.net >= 0 ? "+" : "-"}${formatCurrency(Math.abs(monthlyCashflow.net))} net`,
+            tone: monthlyCashflow.net >= 0 ? "good" : "bad",
+          },
+        ]}
+        ring={{
+          pct: monthlyCashflow.income > 0 ? (monthlyCashflow.expense / monthlyCashflow.income) * 100 : 0,
+          caption: "spent",
+          ariaLabel: "Share of this month's income spent",
+        }}
+      >
+        <dl className="grid grid-cols-1 sm:grid-cols-3 sm:divide-x divide-white/15 rounded-xl bg-white/5">
+          {[
+            { name: "Checking", icon: "account_balance", value: accountBalances.Checking },
+            { name: "High-yield savings", icon: "savings", value: accountBalances["High-yield savings"] },
+            { name: "E-wallet", icon: "account_balance_wallet", value: accountBalances["E-wallet"] },
+          ].map((a) => (
+            <div key={a.name} className="flex items-center gap-gutter-sm px-gutter-base py-gutter-sm">
+              <span className="material-symbols-outlined text-title-md text-white/70" aria-hidden="true">{a.icon}</span>
+              <div className="flex flex-col min-w-0">
+                <dt className="font-label text-label-sm text-white/65">{a.name}</dt>
+                <dd className="font-mono text-body-md font-semibold tabular-nums">
+                  {formatCurrency(a.value, { minimumFractionDigits: 2 })}
+                </dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      </PageHero>
 
       {/* Charts Row: Monthly Cash Flow + Category Breakdown */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">

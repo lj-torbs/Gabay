@@ -89,19 +89,19 @@ export default function SpiritualPage() {
       {/* Hero: today's reflection and the reading plan */}
       <section
         aria-label="Daily reflection"
-        className="relative overflow-hidden rounded-2xl bg-amber-950 text-white p-gutter-xl flex flex-col gap-gutter-lg"
+        className="relative overflow-hidden rounded-2xl bg-[color-mix(in_srgb,var(--color-module-spiritual)_30%,black)] text-white p-gutter-xl flex flex-col gap-gutter-lg"
       >
-        <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 w-96 h-96 rounded-full bg-amber-400/10" />
-        <span aria-hidden="true" className="pointer-events-none absolute left-1/3 -bottom-40 w-96 h-96 rounded-full bg-orange-400/[0.07]" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 w-96 h-96 rounded-full bg-module-spiritual/25" />
+        <span aria-hidden="true" className="pointer-events-none absolute left-1/3 -bottom-40 w-96 h-96 rounded-full bg-white/5" />
         <span aria-hidden="true" className="pointer-events-none absolute left-gutter-lg top-0 font-display text-[10rem] leading-none text-white/[0.07] select-none">
           &ldquo;
         </span>
 
         <div className="relative flex flex-wrap items-center justify-between gap-gutter-sm">
-          <span className="px-gutter-md py-0.5 rounded-full bg-amber-300/20 text-amber-100 font-label text-label-sm">
+          <span className="px-gutter-md py-0.5 rounded-full bg-white/15 text-white font-label text-label-sm">
             {spiritualConfig.reflectionBadge}
           </span>
-          <span className="font-label text-label-md text-amber-100/80">{spiritualConfig.reflectionSource}</span>
+          <span className="font-label text-label-md text-white/75">{spiritualConfig.reflectionSource}</span>
         </div>
 
         <blockquote className="relative font-headline text-headline-lg md:text-4xl leading-snug text-pretty max-w-3xl">
@@ -110,7 +110,7 @@ export default function SpiritualPage() {
 
         <div className="relative flex flex-wrap items-end justify-between gap-gutter-base">
           <div className="flex flex-col gap-gutter-xs flex-1 min-w-[16rem]">
-            <span className="font-label text-label-md text-amber-100/80">
+            <span className="font-label text-label-md text-white/75">
               Daily reading plan · Day {spiritual.readingDay} of {spiritual.readingTotalDays}
             </span>
             <div
@@ -124,10 +124,10 @@ export default function SpiritualPage() {
                   className={cn(
                     "h-2.5 flex-1 rounded-full",
                     i + 1 < spiritual.readingDay
-                      ? "bg-amber-300"
+                      ? "bg-white/90"
                       : i + 1 === spiritual.readingDay
                       ? spiritual.markedReadToday
-                        ? "bg-amber-300"
+                        ? "bg-white/90"
                         : "bg-white ring-2 ring-white/40"
                       : "bg-white/15"
                   )}
@@ -142,7 +142,7 @@ export default function SpiritualPage() {
               "px-gutter-lg py-gutter-sm rounded-full font-label text-label-lg transition-all duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
               spiritual.markedReadToday
                 ? "bg-emerald-300/25 text-emerald-100"
-                : "bg-amber-300 text-amber-950 hover:bg-amber-200"
+                : "bg-white text-slate-900 hover:bg-white/85"
             )}
           >
             {spiritual.markedReadToday ? "Read today ✓" : "Mark read"}
@@ -301,8 +301,8 @@ export default function SpiritualPage() {
         </section>
 
         {/* Timer */}
-        <section className="lg:col-span-4 relative overflow-hidden rounded-2xl bg-indigo-950 text-white p-gutter-lg flex flex-col items-center justify-between gap-gutter-base">
-          <span aria-hidden="true" className="pointer-events-none absolute -left-16 -bottom-20 w-56 h-56 rounded-full bg-indigo-400/10" />
+        <section className="lg:col-span-4 relative overflow-hidden rounded-2xl bg-[color-mix(in_srgb,var(--color-module-planner)_30%,black)] text-white p-gutter-lg flex flex-col items-center justify-between gap-gutter-base">
+          <span aria-hidden="true" className="pointer-events-none absolute -left-16 -bottom-20 w-56 h-56 rounded-full bg-module-planner/25" />
           <header className="relative w-full flex items-center justify-between">
             <h2 className="font-title text-title-md">{spiritualConfig.practiceLabel} timer</h2>
             <button
@@ -311,7 +311,7 @@ export default function SpiritualPage() {
                 setTimerRunning(false);
                 setSecondsLeft(600);
               }}
-              className="font-label text-label-md text-indigo-200 hover:text-white hover:underline transition-colors duration-150 ease-out"
+              className="font-label text-label-md text-white/75 hover:text-white hover:underline transition-colors duration-150 ease-out"
             >
               Reset
             </button>
@@ -320,12 +320,12 @@ export default function SpiritualPage() {
           <div
             className="relative w-44 h-44 rounded-full grid place-items-center"
             style={{
-              background: `conic-gradient(#a5b4fc ${((600 - secondsLeft) / 600) * 100}%, rgba(255,255,255,0.14) 0)`,
+              background: `conic-gradient(color-mix(in srgb, var(--color-module-planner) 45%, white) ${((600 - secondsLeft) / 600) * 100}%, rgba(255,255,255,0.14) 0)`,
             }}
             role="timer"
             aria-label={`${mins} minutes ${secs} seconds left`}
           >
-            <span className="absolute inset-[10px] rounded-full bg-indigo-950" />
+            <span className="absolute inset-[10px] rounded-full bg-[color-mix(in_srgb,var(--color-module-planner)_30%,black)]" />
             <span className="relative font-display text-5xl tabular-nums">
               {mins}:{secs}
             </span>
@@ -341,11 +341,11 @@ export default function SpiritualPage() {
                 setTimerRunning((r) => !r);
               }
             }}
-            className="relative px-gutter-xl py-gutter-sm rounded-full bg-white text-indigo-950 font-label text-label-lg hover:bg-indigo-100 transition-all duration-150 ease-out active:scale-[0.98]"
+            className="relative px-gutter-xl py-gutter-sm rounded-full bg-white text-slate-900 font-label text-label-lg hover:bg-white/85 transition-all duration-150 ease-out active:scale-[0.98]"
           >
             {isRunning ? "Pause" : "Start timer"}
           </button>
-          <p className="relative font-body text-body-sm text-indigo-100/80 text-center">
+          <p className="relative font-body text-body-sm text-white/75 text-center">
             Gratitude today: {spiritual.gratitudeNote}
           </p>
         </section>

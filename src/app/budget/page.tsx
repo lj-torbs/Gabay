@@ -188,10 +188,10 @@ export default function BudgetPage() {
       {/* Hero: what is left, how much is used, where the money went */}
       <section
         aria-label="Budget summary"
-        className="relative overflow-hidden rounded-2xl bg-teal-950 text-white p-gutter-xl flex flex-col gap-gutter-lg"
+        className="relative overflow-hidden rounded-2xl bg-hero text-white p-gutter-xl flex flex-col gap-gutter-lg"
       >
         <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 w-80 h-80 rounded-full bg-white/[0.06]" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-32 w-72 h-72 rounded-full bg-teal-400/10" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-40 -bottom-32 w-72 h-72 rounded-full bg-hero-glow/10" />
 
         <div className="relative flex flex-wrap items-center justify-between gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs min-w-0">
@@ -225,12 +225,12 @@ export default function BudgetPage() {
           <div
             className="relative w-36 h-36 shrink-0 rounded-full grid place-items-center"
             style={{
-              background: `conic-gradient(${remaining < 0 ? "#fca5a5" : "#5eead4"} ${usedPct}%, rgba(255,255,255,0.14) 0)`,
+              background: `conic-gradient(${remaining < 0 ? "#fca5a5" : "var(--color-hero-ring)"} ${usedPct}%, rgba(255,255,255,0.14) 0)`,
             }}
             role="img"
             aria-label={`${usedPct}% of the ${period.toLowerCase()} budget used`}
           >
-            <span className="absolute inset-[10px] rounded-full bg-teal-950" />
+            <span className="absolute inset-[10px] rounded-full bg-hero" />
             <span className="relative flex flex-col items-center leading-tight">
               <span className="font-display text-headline-lg tabular-nums">{usedPct}%</span>
               <span className="font-label text-label-sm text-white/70">used</span>

@@ -1,5 +1,7 @@
 "use client";
 
+import { signOut as authSignOut } from "next-auth/react";
+
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -32,9 +34,112 @@ export function PersistentAppShell({ children }: { children: React.ReactNode }) 
     return <>{children}</>;
   }
   return (
-    <InsideShellContext.Provider value={true}>
-      <AppShellInner>{children}</AppShellInner>
-    </InsideShellContext.Provider>
+    <SessionGate>
+      <InsideShellContext.Provider value={true}>
+        <AppShellInner>{children}</AppShellInner>
+      </InsideShellContext.Provider>
+    </SessionGate>
+  );
+}
+
+/** Holds the app back until we know who is signed in and their data has loaded. */
+function SessionGate({ children }: { children: React.ReactNode }) {
+  const { session } = useGabay();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    // Expired or missing session on a client-side navigation: go sign in.
+    if (session.status === "anonymous") {
+      const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
+      // Clear the cookie first: a cookie for a deleted or revoked account would
+      // otherwise make the route guard bounce /auth straight back here.
+      void authSignOut({ redirect: false })
+        .catch(() => undefined)
+        .finally(() => window.location.replace(`/auth${next}`));
+    }
+  }, [session.status, pathname]);
+
+  if (session.status === "ready") return <>{children}</>;
+
+  // Pages stay mounted (empty, since no account data is loaded yet) so navigation
+  // keeps working; the overlay hides them until the session is known.
+  return (
+    <>
+      <div aria-hidden="true" inert className="invisible">
+        {children}
+      </div>
+      <main className="fixed inset-0 z-[300] flex items-center justify-center bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface p-gutter-xl">
+        {session.status === "error" ? (
+          <div role="alert" className="max-w-sm text-center flex flex-col items-center gap-gutter-base">
+            <span className="material-symbols-outlined text-headline-lg text-danger" aria-hidden="true">
+              cloud_off
+            </span>
+            <h1 className="font-headline text-headline-md">Can&apos;t reach Gabay</h1>
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Your workspace couldn&apos;t be loaded. Check your connection and try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-white font-label text-label-lg"
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <p role="status" className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Loading your workspace...
+          </p>
+        )}
+      </main>
+    </>
+  );
+}
+
+/** Offered once, to a new account that has older browser-only data on this device. */
+function ImportOffer() {
+  const { importOffer, acceptImport, declineImport } = useGabay();
+  const [busy, setBusy] = useState(false);
+  if (!importOffer) return null;
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-gutter-base bg-black/50">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="import-title"
+        className="w-full max-w-md rounded-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-base shadow-xl"
+      >
+        <h2 id="import-title" className="font-headline text-headline-md">
+          Bring your data over?
+        </h2>
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          This browser has Gabay data from before accounts existed. Import it into your account, or start with a
+          clean workspace. Starting fresh deletes the copy on this device.
+        </p>
+        <div className="flex flex-col sm:flex-row gap-gutter-sm sm:justify-end">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={declineImport}
+            className="px-gutter-lg py-gutter-sm rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg disabled:opacity-60"
+          >
+            Start fresh
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await acceptImport();
+              setBusy(false);
+            }}
+            className="px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-white font-label text-label-lg disabled:opacity-60"
+          >
+            {busy ? "Importing..." : "Import my data"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -56,7 +161,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     toggleDarkMode,
     toggleModule,
     toggleSidebarGroup,
-    signOutLocal,
+    signOutUser,
+    syncStatus,
   } = useGabay();
 
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -515,14 +621,14 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
                   <Link
                     role="menuitem"
-                    href="/auth"
+                    href="/settings#account"
                     onClick={() => setProfileOpen(false)}
                     className="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-150 ease-out"
                   >
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                       person
                     </span>
-                    {state.auth.isSignedIn ? "Account & Auth" : "Sign in"}
+                    Account &amp; security
                   </Link>
 
                   <button
@@ -545,8 +651,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
                       role="menuitem"
                       type="button"
                       onClick={() => {
-                        signOutLocal();
                         setProfileOpen(false);
+                        void signOutUser();
                       }}
                       className="w-full text-left flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded-md font-label text-label-md text-danger dark:text-dark-error hover:bg-danger-soft/60 transition-colors duration-150 ease-out"
                     >
@@ -603,6 +709,16 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
+
+      <ImportOffer />
+      {syncStatus === "offline" && (
+        <p
+          role="status"
+          className="fixed bottom-20 lg:bottom-4 right-4 z-40 px-gutter-md py-gutter-xs rounded-full bg-warning-soft text-on-warning-soft font-label text-label-md shadow-md"
+        >
+          Offline. Changes will save when you reconnect.
+        </p>
+      )}
 
       {/* Mobile Bottom Tab Bar (<1024px) */}
       <nav

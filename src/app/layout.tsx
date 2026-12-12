@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Spline_Sans_Mono } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
 import "material-symbols/outlined.css";
 import "./globals.css";
 import { GabayProvider } from "@/lib/store";
@@ -8,6 +8,13 @@ import { PersistentAppShell } from "@/components/AppShell";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+});
+
+// Self-hosted at build time, so the page needs no request to Google Fonts.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const splineMono = Spline_Sans_Mono({
@@ -25,23 +32,24 @@ export const metadata: Metadata = {
 const INIT_THEME_SCRIPT = `
 (function () {
   try {
-    var raw = localStorage.getItem("gabay_app_state_v2") || localStorage.getItem("gabay_app_state_v1");
+    var raw = localStorage.getItem("gabay_prefs");
     if (!raw) return;
-    var parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return;
+    var prefs = JSON.parse(raw);
+    if (!prefs || typeof prefs !== "object") return;
     var root = document.documentElement;
-    if (parsed?.darkMode === true) {
+    if (prefs.darkMode === true) {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
-    var density = parsed?.settings?.density;
-    if (density === "Compact" || density === "Spacious") {
-      root.dataset.density = density;
+    if (prefs.density === "Compact" || prefs.density === "Spacious") {
+      root.dataset.density = prefs.density;
     }
-    var font = parsed?.settings?.fontFamily;
-    if (font === "Inter" || font === "Plus Jakarta Sans" || font === "Spline Sans Mono") {
-      root.dataset.font = font;
+    if (prefs.theme === "blue" || prefs.theme === "purple" || prefs.theme === "red" || prefs.theme === "orange") {
+      root.dataset.theme = prefs.theme;
+    }
+    if (prefs.fontFamily === "Inter" || prefs.fontFamily === "Plus Jakarta Sans" || prefs.fontFamily === "Spline Sans Mono") {
+      root.dataset.font = prefs.fontFamily;
     }
   } catch (e) {}
 })();
@@ -55,7 +63,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${splineMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jakarta.variable} ${splineMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

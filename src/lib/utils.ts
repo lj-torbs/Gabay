@@ -203,3 +203,11 @@ export function escapeXml(value: unknown): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 }
+
+/**
+ * Full page navigation. Used on purpose after sign-in and sign-out so the in-memory
+ * copy of one account's data is discarded rather than carried to the next screen.
+ */
+export function hardNavigate(path: string): void {
+  window.location.assign(path);
+}

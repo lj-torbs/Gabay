@@ -5,6 +5,7 @@ export type TransactionType = "Income" | "Expense";
 
 export type ModuleKey = "finance" | "tasks" | "health" | "cycle" | "spiritual";
 
+export type ThemeSetting = "teal" | "blue" | "purple" | "red" | "orange";
 export type FontFamilySetting = "Inter" | "Plus Jakarta Sans" | "Spline Sans Mono";
 export type LayoutDensity = "Spacious" | "Compact";
 
@@ -285,6 +286,7 @@ export interface SpiritualState {
 
 export interface SettingsState {
   fontFamily: FontFamilySetting;
+  theme: ThemeSetting;
   density: LayoutDensity;
   enabledModules: Record<ModuleKey, boolean>;
   profile: {

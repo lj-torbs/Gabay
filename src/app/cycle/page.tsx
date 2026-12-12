@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { PageHero } from "@/components/PageHero";
 import { InlineHelp } from "@/components/InlineHelp";
 import { useGabay } from "@/lib/store";
 import {
@@ -40,6 +41,10 @@ export default function CyclePage() {
     const k = diff < 0 ? 0 : Math.floor(diff / avgLen) + 1;
     return addDaysISO(cycle.lastPeriodStartISO, Math.max(1, k) * avgLen);
   }, [cycle.lastPeriodStartISO, avgLen]);
+
+  const daysToNext = Math.max(0, diffDaysISO(ANCHOR_TODAY_ISO, nextPeriodISO));
+  const sinceLast = diffDaysISO(cycle.lastPeriodStartISO, ANCHOR_TODAY_ISO);
+  const cycleDay = sinceLast >= 0 ? (sinceLast % avgLen) + 1 : 1;
 
   const goPrevMonth = () => {
     if (viewedMonthIndex === 0) {
@@ -137,6 +142,23 @@ export default function CyclePage() {
           Hide this module
         </button>
       </section>
+
+      <PageHero
+        ariaLabel="Cycle overview"
+        label="Estimated days to next period"
+        value={
+          <>
+            {daysToNext}
+            <span className="text-white/60 text-3xl"> {daysToNext === 1 ? "day" : "days"}</span>
+          </>
+        }
+        pills={[
+          { text: `Day ${cycleDay} of ~${avgLen}`, tone: "neutral" },
+          { text: `Around ${formatDisplayDate(nextPeriodISO)}`, tone: "neutral" },
+        ]}
+        note="Estimates from your logged history, not medical advice."
+        ring={{ pct: (cycleDay / avgLen) * 100, caption: "of cycle", ariaLabel: "Position in the current cycle" }}
+      />
 
       {/* Stats + Calendar + Quick Log */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">

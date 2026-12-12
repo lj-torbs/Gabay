@@ -10,7 +10,21 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { signOut as authSignOut } from "next-auth/react";
 import { ToastViewport } from "@/components/ToastViewport";
+import {
+  DATA_MODULES,
+  HttpError,
+  changedModules,
+  extractModule,
+  fetchAllModules,
+  fetchMe,
+  importModules,
+  modulesToRaw,
+  putModule,
+  type DataModule,
+  type SessionUser,
+} from "./server-sync";
 import type {
   AppNotification,
   AuthState,
@@ -43,6 +57,7 @@ import {
   escapeXml,
   formatCurrency,
   formatDisplayDate,
+  hardNavigate,
   toCsvRow,
 } from "./utils";
 
@@ -704,6 +719,7 @@ export const DEFAULT_STATE: GabayState = {
   },
   settings: {
     fontFamily: "Inter",
+    theme: "teal",
     density: "Spacious",
     enabledModules: {
       finance: true,
@@ -1282,6 +1298,13 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
       rawSettings.fontFamily === "Spline Sans Mono"
         ? rawSettings.fontFamily
         : "Inter",
+    theme:
+      rawSettings.theme === "blue" ||
+      rawSettings.theme === "purple" ||
+      rawSettings.theme === "red" ||
+      rawSettings.theme === "orange"
+        ? rawSettings.theme
+        : "teal",
     density: rawSettings.density === "Compact" ? "Compact" : "Spacious",
     enabledModules: {
       finance: asBoolean(rawModules.finance, true),
@@ -1362,8 +1385,76 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
 }
 
 // Module-level external store for React 19 useSyncExternalStore compliance
-let currentState: GabayState = DEFAULT_STATE;
-let initializedFromStorage = false;
+/** A brand-new account: every list is empty, scalars sit at neutral values. */
+export function createEmptyState(name: string, email: string): GabayState {
+  const d = DEFAULT_STATE;
+  return {
+    ...d,
+    budgets: [],
+    transactions: [],
+    savingsGoals: [],
+    savingsHistory: [],
+    loans: [],
+    bills: [],
+    goals: [],
+    tasks: [],
+    schedule: [],
+    calendarEvents: [],
+    reminders: [],
+    notes: [],
+    planner: { ...d.planner, priorities: [], habits: [], mood: "", dailyNotes: "" },
+    health: {
+      ...d.health,
+      waterGlasses: 0,
+      sleepHours: 0,
+      exerciseMinutes: 0,
+      exerciseSummary: "",
+      weightKg: 0,
+      weightDeltaLabel: "",
+      mood: "",
+      moodLoggedAt: "",
+      medications: [],
+      entries: [],
+    },
+    cycle: { ...d.cycle, lastPeriodStartISO: "", selectedTags: [], savedToday: false, loggedDates: {}, history: [] },
+    spiritual: {
+      ...d.spiritual,
+      markedReadToday: false,
+      streaks: { practice: 0, reading: 0, meditation: 0, gatheringWeeks: 0 },
+      prayers: [],
+      gratitudeNote: "",
+      givingMonthTotal: 0,
+      fastingWindow: "",
+      gatheringSchedule: "",
+    },
+    settings: {
+      ...d.settings,
+      profile: {
+        ...d.settings.profile,
+        name,
+        initials: computeInitials(name),
+        email,
+        photo: "",
+        phone: "",
+        birthday: "",
+        street: "",
+        city: "",
+        region: "",
+        postalCode: "",
+        country: "",
+      },
+    },
+    auth: { isSignedIn: false, userEmail: email, userName: name, pendingVerificationEmail: null },
+  };
+}
+
+// Module-level external store for React 19 useSyncExternalStore compliance.
+// Data lives on the server per account; this holds the in-memory copy and pushes
+// changes back (see the sync engine below). Nothing sensitive is kept in localStorage.
+const EMPTY_STATE: GabayState = createEmptyState("", "");
+let currentState: GabayState = EMPTY_STATE;
+let serverMode = false;
+
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -1374,32 +1465,144 @@ function subscribe(listener: () => void): () => void {
 }
 
 function getServerSnapshot(): GabayState {
-  return DEFAULT_STATE;
+  return EMPTY_STATE;
 }
 
 function getSnapshot(): GabayState {
-  if (typeof window !== "undefined" && !initializedFromStorage) {
-    initializedFromStorage = true;
-    try {
-      const v2Raw = window.localStorage.getItem(STORAGE_KEY);
-      if (v2Raw) {
-        currentState = normalizeAndMigrateState(JSON.parse(v2Raw));
-      } else {
-        const v1Raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (v1Raw) {
-          currentState = normalizeAndMigrateState(JSON.parse(v1Raw));
-          try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(currentState));
-          } catch {
-            // ignore quota errors during silent migration
-          }
-        }
-      }
-    } catch {
-      currentState = DEFAULT_STATE;
-    }
-  }
   return currentState;
+}
+
+function notifyListeners() {
+  for (const listener of listeners) listener();
+}
+
+// Only non-sensitive display preferences are cached locally, so the page can pick
+// the right theme before the account's data has loaded.
+const PREFS_KEY = "gabay_prefs";
+function cachePrefs(state: GabayState) {
+  try {
+    window.localStorage.setItem(
+      PREFS_KEY,
+      JSON.stringify({
+        darkMode: state.darkMode,
+        theme: state.settings.theme,
+        density: state.settings.density,
+        fontFamily: state.settings.fontFamily,
+      })
+    );
+  } catch {
+    // preferences are a nicety; ignore
+  }
+}
+
+/** The pre-account, browser-only data, if any, offered for one-time import. */
+function readLegacyState(): GabayState | null {
+  try {
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    return raw ? normalizeAndMigrateState(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+function clearLegacyState() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+// ---- Sync engine -------------------------------------------------------------
+export type SyncStatus = "idle" | "saving" | "offline";
+
+const revisions: Partial<Record<DataModule, number>> = {};
+const dirtyModules = new Set<DataModule>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let flushing = false;
+let retryDelay = 4000;
+const engineHooks: {
+  onStatus: (status: SyncStatus) => void;
+  onNotice: (message: string, variant: ToastMessage["variant"]) => void;
+  onAuthLost: () => void;
+} = {
+  onStatus: () => {},
+  onNotice: () => {},
+  onAuthLost: () => {},
+};
+
+function scheduleFlush(delay = 700) {
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    void flushDirty();
+  }, delay);
+}
+
+function replaceModuleFromServer(name: DataModule, data: unknown) {
+  const current: Record<string, unknown> = {};
+  for (const m of DATA_MODULES) current[m] = extractModule(currentState, m);
+  current[name] = data;
+  const next = normalizeAndMigrateState({ version: 2, ...modulesToRaw(current) });
+  currentState = { ...next, auth: currentState.auth };
+  cachePrefs(currentState);
+  notifyListeners();
+}
+
+async function adoptServerModule(name: DataModule) {
+  const modules = await fetchAllModules();
+  const doc = modules[name];
+  if (!doc) return;
+  revisions[name] = doc.revision;
+  replaceModuleFromServer(name, doc.data);
+  engineHooks.onNotice(`Your ${name} changed on another device, so the latest copy was loaded.`, "warning");
+}
+
+async function flushDirty(): Promise<void> {
+  if (flushing || !serverMode) return;
+  flushing = true;
+  engineHooks.onStatus("saving");
+  try {
+    while (dirtyModules.size > 0) {
+      const name = dirtyModules.values().next().value as DataModule;
+      dirtyModules.delete(name);
+      try {
+        revisions[name] = await putModule(name, extractModule(currentState, name), revisions[name] ?? 0);
+        retryDelay = 4000;
+      } catch (err) {
+        if (err instanceof HttpError) {
+          if (err.status === 401) {
+            dirtyModules.clear();
+            engineHooks.onAuthLost();
+            return;
+          }
+          if (err.status === 409) {
+            await adoptServerModule(name);
+            continue;
+          }
+          if (err.status === 429) {
+            dirtyModules.add(name);
+            engineHooks.onStatus("offline");
+            scheduleFlush((err.retryAfter ?? 5) * 1000);
+            return;
+          }
+          engineHooks.onNotice(`Couldn't save your ${name}: ${err.message}`, "error");
+          continue;
+        }
+        // Network failure: keep the change and retry with backoff.
+        dirtyModules.add(name);
+        engineHooks.onStatus("offline");
+        retryDelay = Math.min(retryDelay * 2, 60_000);
+        scheduleFlush(retryDelay);
+        return;
+      }
+    }
+    engineHooks.onStatus("idle");
+  } finally {
+    flushing = false;
+  }
+  if (dirtyModules.size > 0) scheduleFlush();
 }
 
 function writeStoreState(updater: (prev: GabayState) => GabayState): {
@@ -1412,18 +1615,15 @@ function writeStoreState(updater: (prev: GabayState) => GabayState): {
     return { ok: true, quotaError: false };
   }
   currentState = next;
-  let quotaError = false;
   if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      quotaError = true;
+    cachePrefs(next);
+    if (serverMode) {
+      for (const name of changedModules(prev, next)) dirtyModules.add(name);
+      if (dirtyModules.size > 0) scheduleFlush();
     }
   }
-  for (const listener of listeners) {
-    listener();
-  }
-  return { ok: !quotaError, quotaError };
+  notifyListeners();
+  return { ok: true, quotaError: false };
 }
 
 function isActiveMonthExpense(tx: Transaction): boolean {
@@ -1548,11 +1748,13 @@ export interface GabayContextValue {
   togglePrayerAnswered: (id: string) => void;
   updateSpiritualConfig: (patch: Partial<SpiritualCustomization>) => void;
 
-  // Auth
-  signInLocal: (email: string, name?: string) => void;
-  signUpLocal: (name: string, email: string) => void;
-  verifyEmailLocal: (email: string) => void;
-  signOutLocal: () => void;
+  // Account session and sync
+  session: { status: "loading" | "anonymous" | "ready" | "error"; user: SessionUser | null };
+  syncStatus: SyncStatus;
+  importOffer: boolean;
+  acceptImport: () => Promise<void>;
+  declineImport: () => void;
+  signOutUser: () => Promise<void>;
 
   // Export & Reset
   exportJson: () => void;
@@ -1575,7 +1777,8 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
     root.classList.toggle("dark", state.darkMode);
     root.dataset.density = state.settings.density;
     root.dataset.font = state.settings.fontFamily;
-  }, [state.darkMode, state.settings.density, state.settings.fontFamily]);
+    root.dataset.theme = state.settings.theme;
+  }, [state.darkMode, state.settings.density, state.settings.fontFamily, state.settings.theme]);
 
   useEffect(() => {
     const timers = toastTimersRef.current;
@@ -1616,18 +1819,122 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
 
   const commit = useCallback(
     (updater: (prev: GabayState) => GabayState, toastMessage?: string) => {
-      const res = writeStoreState(updater);
-      if (res.quotaError) {
-        showToast({
-          message: "Could not persist changes to browser storage (quota exceeded).",
-          variant: "warning",
-        });
-      } else if (toastMessage) {
-        showToast({ message: toastMessage, variant: "success" });
-      }
+      writeStoreState(updater);
+      if (toastMessage) showToast({ message: toastMessage, variant: "success" });
     },
     [showToast]
   );
+
+  // ---- Account session, loading and syncing ------------------------------
+  const [session, setSession] = useState<GabayContextValue["session"]>({ status: "loading", user: null });
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
+  const [importOffer, setImportOffer] = useState(false);
+
+  useEffect(() => {
+    engineHooks.onStatus = setSyncStatus;
+    engineHooks.onNotice = (message, variant) => showToast({ message, variant });
+    engineHooks.onAuthLost = () => {
+      serverMode = false;
+      hardNavigate("/auth");
+    };
+    return () => {
+      engineHooks.onStatus = () => {};
+      engineHooks.onNotice = () => {};
+      engineHooks.onAuthLost = () => {};
+    };
+  }, [showToast]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const user = await fetchMe();
+        if (cancelled) return;
+        if (!user) {
+          setSession({ status: "anonymous", user: null });
+          return;
+        }
+        const docs = await fetchAllModules();
+        if (cancelled) return;
+        const base = createEmptyState(user.name, user.email);
+        const stored: Record<string, unknown> = {};
+        for (const [name, doc] of Object.entries(docs)) {
+          stored[name] = doc.data;
+          revisions[name as DataModule] = doc.revision;
+        }
+        const baseModules: Record<string, unknown> = {};
+        for (const m of DATA_MODULES) baseModules[m] = extractModule(base, m);
+        const next = normalizeAndMigrateState({ version: 2, ...modulesToRaw({ ...baseModules, ...stored }) });
+        serverMode = true;
+        currentState = {
+          ...next,
+          auth: { isSignedIn: true, userEmail: user.email, userName: user.name, pendingVerificationEmail: null },
+        };
+        cachePrefs(currentState);
+        notifyListeners();
+        setSession({ status: "ready", user });
+        if (Object.keys(docs).length === 0 && readLegacyState()) setImportOffer(true);
+      } catch {
+        if (!cancelled) setSession({ status: "error", user: null });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Push pending changes as soon as the tab is hidden or closed.
+  useEffect(() => {
+    const flushNow = () => {
+      if (document.visibilityState === "hidden" && dirtyModules.size > 0) void flushDirty();
+    };
+    document.addEventListener("visibilitychange", flushNow);
+    window.addEventListener("pagehide", flushNow);
+    return () => {
+      document.removeEventListener("visibilitychange", flushNow);
+      window.removeEventListener("pagehide", flushNow);
+    };
+  }, []);
+
+  const acceptImport = useCallback(async () => {
+    const legacy = readLegacyState();
+    if (!legacy) {
+      setImportOffer(false);
+      return;
+    }
+    try {
+      const modules: Record<string, unknown> = {};
+      for (const m of DATA_MODULES) modules[m] = extractModule(legacy, m);
+      await importModules(modules);
+      for (const m of DATA_MODULES) revisions[m] = 1;
+      currentState = { ...legacy, auth: currentState.auth };
+      cachePrefs(currentState);
+      notifyListeners();
+      clearLegacyState();
+      setImportOffer(false);
+      showToast({ message: "Your data from this browser is now saved to your account.", variant: "success" });
+    } catch (err) {
+      showToast({
+        message: err instanceof HttpError ? `Import failed: ${err.message}` : "Import failed. Check your connection.",
+        variant: "error",
+      });
+    }
+  }, [showToast]);
+
+  const declineImport = useCallback(() => {
+    clearLegacyState();
+    setImportOffer(false);
+  }, []);
+
+  const signOutUser = useCallback(async () => {
+    if (dirtyModules.size > 0) await flushDirty();
+    serverMode = false;
+    try {
+      await authSignOut({ redirect: false });
+    } finally {
+      hardNavigate("/auth");
+    }
+  }, []);
 
   // Notifications derived from live state & enabledModules
   const notifications = useMemo<AppNotification[]>(() => {
@@ -2689,103 +2996,6 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
     [commit]
   );
 
-  // Auth
-  const signInLocal = useCallback(
-    (email: string, name?: string) => {
-      const cleanEmail = email.trim();
-      const displayName =
-        name?.trim() ||
-        cleanEmail.split("@")[0]?.replace(/[._]/g, " ") ||
-        "Maya Santos";
-      commit(
-        (prev) => ({
-          ...prev,
-          auth: {
-            isSignedIn: true,
-            userEmail: cleanEmail,
-            userName: displayName,
-            pendingVerificationEmail: null,
-          },
-          settings: {
-            ...prev.settings,
-            profile: {
-              ...prev.settings.profile,
-              name: displayName,
-              initials: computeInitials(displayName),
-              email: cleanEmail,
-            },
-          },
-        }),
-        `Signed in as ${cleanEmail}.`
-      );
-    },
-    [commit]
-  );
-
-  const signUpLocal = useCallback(
-    (name: string, email: string) => {
-      const cleanName = name.trim();
-      const cleanEmail = email.trim();
-      commit(
-        (prev) => ({
-          ...prev,
-          auth: {
-            ...prev.auth,
-            userName: cleanName,
-            userEmail: cleanEmail,
-            pendingVerificationEmail: cleanEmail,
-          },
-        }),
-        `Verification link prepared for ${cleanEmail}.`
-      );
-    },
-    [commit]
-  );
-
-  const verifyEmailLocal = useCallback(
-    (email: string) => {
-      const cleanEmail = email.trim();
-      commit(
-        (prev) => ({
-          ...prev,
-          auth: {
-            isSignedIn: true,
-            userEmail: cleanEmail,
-            userName: prev.auth.userName || prev.settings.profile.name,
-            pendingVerificationEmail: null,
-          },
-          settings: {
-            ...prev.settings,
-            profile: {
-              ...prev.settings.profile,
-              name: prev.auth.userName || prev.settings.profile.name,
-              initials: computeInitials(
-                prev.auth.userName || prev.settings.profile.name
-              ),
-              email: cleanEmail,
-            },
-          },
-        }),
-        "Email verified. Welcome to Gabay!"
-      );
-    },
-    [commit]
-  );
-
-  const signOutLocal = useCallback(() => {
-    commit(
-      (prev) => ({
-        ...prev,
-        auth: {
-          ...prev.auth,
-          isSignedIn: false,
-          pendingVerificationEmail: null,
-        },
-      }),
-      "Signed out."
-    );
-  }, [commit]);
-
   // Export & Reset
   const downloadFile = (content: string, filename: string, mimeType: string) => {
     if (typeof window === "undefined") return;
@@ -2975,15 +3185,16 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
   }, [showToast]);
 
   const resetWorkspace = useCallback(() => {
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
-      } catch {
-        // ignore
-      }
-    }
     setDismissedNotificationIds([]);
-    commit(() => DEFAULT_STATE, "Workspace reset to default seed data.");
+    commit(
+      (prev) => ({
+        ...createEmptyState(prev.auth.userName, prev.auth.userEmail),
+        darkMode: prev.darkMode,
+        settings: { ...prev.settings },
+        auth: prev.auth,
+      }),
+      "All data cleared. Your profile and appearance settings were kept."
+    );
   }, [commit]);
 
   const value: GabayContextValue = {
@@ -3048,10 +3259,12 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
     addPrayer,
     togglePrayerAnswered,
     updateSpiritualConfig,
-    signInLocal,
-    signUpLocal,
-    verifyEmailLocal,
-    signOutLocal,
+    session,
+    syncStatus,
+    importOffer,
+    acceptImport,
+    declineImport,
+    signOutUser,
     exportJson,
     exportCsv,
     exportExcel,
