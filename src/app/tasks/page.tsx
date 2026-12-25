@@ -9,7 +9,7 @@ import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { TaskPriority, TaskStatus, WorkspaceScope } from "@/lib/types";
-import { ANCHOR_TODAY_ISO, cn, formatDisplayDate } from "@/lib/utils";
+import { TODAY_ISO, cn, formatDisplayDate } from "@/lib/utils";
 
 type TaskView = "List" | "Board" | "Today";
 
@@ -25,13 +25,13 @@ export default function TasksPage() {
 
   const [view, setView] = useState<TaskView>("List");
   const [quickTitle, setQuickTitle] = useState("");
-  const [quickDueDateISO, setQuickDueDateISO] = useState(ANCHOR_TODAY_ISO);
+  const [quickDueDateISO, setQuickDueDateISO] = useState(TODAY_ISO);
   const [quickError, setQuickError] = useState("");
   const [selectedTaskId, setSelectedTaskId] = useState<string>("tk1");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTitle, setModalTitle] = useState("");
-  const [modalDueDateISO, setModalDueDateISO] = useState(ANCHOR_TODAY_ISO);
+  const [modalDueDateISO, setModalDueDateISO] = useState(TODAY_ISO);
   const [modalPriority, setModalPriority] = useState<TaskPriority>("Medium");
   const [modalCategory, setModalCategory] = useState("Personal");
   const [modalScope, setModalScope] = useState<WorkspaceScope>("personal");
@@ -44,13 +44,13 @@ export default function TasksPage() {
   const visibleTasks =
     view === "Today"
       ? state.tasks.filter(
-          (t) => t.dueDateISO === ANCHOR_TODAY_ISO || t.dueDate === "Today"
+          (t) => t.dueDateISO === TODAY_ISO
         )
       : state.tasks;
 
   const doneCount = state.tasks.filter((t) => t.status === "Done").length;
   const openTasks = state.tasks.filter((t) => t.status !== "Done");
-  const dueToday = openTasks.filter((t) => t.dueDateISO === ANCHOR_TODAY_ISO || t.dueDate === "Today").length;
+  const dueToday = openTasks.filter((t) => t.dueDateISO === TODAY_ISO).length;
   const highOpen = openTasks.filter((t) => t.priority === "High").length;
   const inProgress = state.tasks.filter((t) => t.status === "In progress").length;
 
@@ -69,7 +69,7 @@ export default function TasksPage() {
       title: clean,
       priority: "Medium",
       dueDate:
-        quickDueDateISO === ANCHOR_TODAY_ISO
+        quickDueDateISO === TODAY_ISO
           ? "Today"
           : formatDisplayDate(quickDueDateISO),
       dueDateISO: quickDueDateISO,
@@ -80,7 +80,7 @@ export default function TasksPage() {
       subtasks: [],
     });
     setQuickTitle("");
-    setQuickDueDateISO(ANCHOR_TODAY_ISO);
+    setQuickDueDateISO(TODAY_ISO);
     setQuickError("");
   };
 
@@ -109,7 +109,7 @@ export default function TasksPage() {
       title: clean,
       priority: modalPriority,
       dueDate:
-        modalDueDateISO === ANCHOR_TODAY_ISO
+        modalDueDateISO === TODAY_ISO
           ? "Today"
           : formatDisplayDate(modalDueDateISO),
       dueDateISO: modalDueDateISO,
@@ -120,7 +120,7 @@ export default function TasksPage() {
       subtasks: [],
     });
     setModalTitle("");
-    setModalDueDateISO(ANCHOR_TODAY_ISO);
+    setModalDueDateISO(TODAY_ISO);
     setModalPriority("Medium");
     setModalCategory("Personal");
     setModalScope("personal");

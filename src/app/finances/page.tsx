@@ -9,11 +9,15 @@ import { PageHero } from "@/components/PageHero";
 import { useGabay } from "@/lib/store";
 import type { Transaction, TransactionType, WorkspaceScope } from "@/lib/types";
 import {
-  ANCHOR_TODAY_ISO,
+  TODAY_ISO,
   cn,
   formatCurrency,
   formatDisplayDate,
   parseISODateUTC,
+  TODAY_YEAR,
+  TODAY_MONTH_INDEX,
+  formatMonthYearLabel,
+  recentMonths,
 } from "@/lib/utils";
 
 const OPENING_BALANCES: Record<string, number> = {
@@ -21,14 +25,6 @@ const OPENING_BALANCES: Record<string, number> = {
   "High-yield savings": 11470.0,
   "E-wallet": 655.19,
 };
-
-const PRIOR_CASHFLOW_MONTHS = [
-  { label: "Jul", income: 4100, expense: 2800 },
-  { label: "Aug", income: 4300, expense: 3050 },
-  { label: "Sep", income: 4050, expense: 2600 },
-  { label: "Oct", income: 4600, expense: 3300 },
-  { label: "Nov", income: 4450, expense: 2750 },
-];
 
 const DONUT_CIRC = 238.76;
 
@@ -52,7 +48,7 @@ export default function FinancesPage() {
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [desc, setDesc] = useState("");
   const [amount, setAmount] = useState("");
-  const [dateISO, setDateISO] = useState(ANCHOR_TODAY_ISO);
+  const [dateISO, setDateISO] = useState(TODAY_ISO);
   const [txType, setTxType] = useState<TransactionType>("Expense");
   const [category, setCategory] = useState("Groceries");
   const [account, setAccount] = useState("Checking");
@@ -114,25 +110,21 @@ export default function FinancesPage() {
   }, [activeTransactions]);
 
   const cashflowChart = useMemo(() => {
-    const months = [
-      ...PRIOR_CASHFLOW_MONTHS.map((m) => ({ ...m, active: false })),
-      {
-        label: "Dec",
-        income: monthlyCashflow.income,
-        expense: monthlyCashflow.expense,
-        active: true,
-      },
-    ];
+    const months = recentMonths(6).map(({ key, label }, i) => {
+      const inMonth = activeTransactions.filter((tx) => tx.dateISO.startsWith(key));
+      const sum = (type: "Income" | "Expense") => inMonth.filter((tx) => tx.type === type).reduce((n, tx) => n + tx.amount, 0);
+      return { label, income: sum("Income"), expense: sum("Expense"), active: i === 5 };
+    });
     const maxVal = Math.max(
       100,
       ...months.flatMap((m) => [m.income, m.expense])
     );
     return months.map((m) => ({
       ...m,
-      inPct: `${Math.max(8, Math.round((m.income / maxVal) * 100))}%`,
-      outPct: `${Math.max(8, Math.round((m.expense / maxVal) * 100))}%`,
+      inPct: `${m.income ? Math.max(8, Math.round((m.income / maxVal) * 100)) : 0}%`,
+      outPct: `${m.expense ? Math.max(8, Math.round((m.expense / maxVal) * 100)) : 0}%`,
     }));
-  }, [monthlyCashflow]);
+  }, [activeTransactions]);
 
   const categoryBreakdown = useMemo(() => {
     const expenses = activeTransactions.filter((tx) => tx.type === "Expense");
@@ -203,7 +195,7 @@ export default function FinancesPage() {
     setEditingTx(null);
     setDesc("");
     setAmount("");
-    setDateISO(ANCHOR_TODAY_ISO);
+    setDateISO(TODAY_ISO);
     setTxType("Expense");
     setCategory(categoryOptions[0] ?? "Groceries");
     setAccount("Checking");
@@ -734,7 +726,7 @@ export default function FinancesPage() {
         onClose={() => setModalOpen(false)}
         title={editingTx ? "Edit transaction" : "Add transaction"}
         titleId="tx-modal-title"
-        description="Expense transactions in December 2026 automatically sync with matching budget categories."
+        description={`Expense transactions in ${formatMonthYearLabel(TODAY_YEAR, TODAY_MONTH_INDEX)} automatically sync with matching budget categories.`}
       >
         <form onSubmit={handleSaveTx} noValidate className="flex flex-col gap-gutter-md">
           {formError && (

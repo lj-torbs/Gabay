@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   cacheComponents: true,
+  // Pages render only in the browser (they show "today"), so the dev-only instant-navigation check can't apply.
+  experimental: { instantInsights: { validationLevel: "manual-warning" } },
   partialPrefetching: true,
   turbopack: {
     rules: {

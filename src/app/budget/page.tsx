@@ -7,7 +7,7 @@ import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { BudgetPeriod, WorkspaceScope } from "@/lib/types";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, TODAY_YEAR, TODAY_MONTH_INDEX, formatMonthYearLabel } from "@/lib/utils";
 
 const PERIODS: BudgetPeriod[] = ["Daily", "Weekly", "Monthly", "Yearly"];
 
@@ -163,7 +163,7 @@ export default function BudgetPage() {
             </h1>
           </div>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Monitor category limits, remaining allowances, and spending distribution for December 2026.
+            Monitor category limits, remaining allowances, and spending distribution for {formatMonthYearLabel(TODAY_YEAR, TODAY_MONTH_INDEX)}.
           </p>
         </div>
 

@@ -6,9 +6,26 @@ import { PageHero } from "@/components/PageHero";
 import { Segmented } from "@/components/Segmented";
 import { useGabay } from "@/lib/store";
 import type { LayoutDensity, PlannerTab } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import {
+  cn,
+  TODAY_ISO,
+  TODAY_YEAR,
+  TODAY_MONTH_INDEX,
+  formatLongDate,
+  formatMonthYearLabel,
+  addDaysISO,
+  parseISODateUTC,
+  formatDisplayDate,
+  formatFullDisplayDate,
+} from "@/lib/utils";
 
 const MOODS = ["Calm", "Focused", "Grateful", "Tired", "Energized"];
+
+/** Sunday to Saturday around today. */
+function weekLabel(): string {
+  const start = addDaysISO(TODAY_ISO, -(parseISODateUTC(TODAY_ISO)?.getUTCDay() ?? 0));
+  return `${formatDisplayDate(start)} – ${formatFullDisplayDate(addDaysISO(start, 6))}`;
+}
 
 export default function PlannerPage() {
   const {
@@ -51,7 +68,7 @@ export default function PlannerPage() {
             </h1>
           </div>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Thursday, December 10, 2026 — Time blocks, top priorities, habits, and reflection.
+            {formatLongDate(TODAY_ISO)} — Time blocks, top priorities, habits, and reflection.
           </p>
         </div>
 
@@ -94,10 +111,10 @@ export default function PlannerPage() {
               {tab === "Daily"
                 ? "6:00 AM – 9:00 PM"
                 : tab === "Weekly"
-                ? "Dec 06 – Dec 12, 2026"
+                ? weekLabel()
                 : tab === "Monthly"
-                ? "December 2026"
-                : "2026 Overview"}
+                ? formatMonthYearLabel(TODAY_YEAR, TODAY_MONTH_INDEX)
+                : `${TODAY_YEAR} Overview`}
             </span>
           </header>
 

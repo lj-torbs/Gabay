@@ -57,12 +57,14 @@ import type {
   Transaction,
 } from "./types";
 import {
-  ANCHOR_TODAY_ISO,
+  TODAY_ISO,
   escapeXml,
   formatCurrency,
   formatDisplayDate,
   hardNavigate,
   toCsvRow,
+  THIS_MONTH,
+  localTodayISO,
 } from "./utils";
 
 export const STORAGE_KEY = "gabay_app_state_v2";
@@ -412,7 +414,7 @@ export const DEFAULT_STATE: GabayState = {
       category: "Spiritual",
       scope: "personal",
       deadline: "Today 9:00 PM",
-      deadlineISO: ANCHOR_TODAY_ISO,
+      deadlineISO: TODAY_ISO,
       current: 1,
       target: 2,
       unit: "steps",
@@ -428,7 +430,7 @@ export const DEFAULT_STATE: GabayState = {
       title: "Finalize Q4 household budget",
       priority: "High",
       dueDate: "Today",
-      dueDateISO: ANCHOR_TODAY_ISO,
+      dueDateISO: TODAY_ISO,
       category: "Finance",
       status: "To do",
       scope: "personal",
@@ -443,7 +445,7 @@ export const DEFAULT_STATE: GabayState = {
       title: "Pick up vitamin D refill",
       priority: "Medium",
       dueDate: "Today",
-      dueDateISO: ANCHOR_TODAY_ISO,
+      dueDateISO: TODAY_ISO,
       category: "Health",
       status: "In progress",
       scope: "personal",
@@ -468,7 +470,7 @@ export const DEFAULT_STATE: GabayState = {
       title: "Morning walk & stretch",
       priority: "Low",
       dueDate: "Today",
-      dueDateISO: ANCHOR_TODAY_ISO,
+      dueDateISO: TODAY_ISO,
       category: "Health",
       status: "Done",
       scope: "personal",
@@ -481,7 +483,7 @@ export const DEFAULT_STATE: GabayState = {
       title: "Review Q1 product roadmap",
       priority: "High",
       dueDate: "Today",
-      dueDateISO: ANCHOR_TODAY_ISO,
+      dueDateISO: TODAY_ISO,
       category: "Work",
       status: "To do",
       scope: "work",
@@ -566,7 +568,7 @@ export const DEFAULT_STATE: GabayState = {
     {
       id: "r1",
       title: "Take Magnesium Glycinate",
-      dateISO: ANCHOR_TODAY_ISO,
+      dateISO: TODAY_ISO,
       time: "21:00",
       displayTime: "Today · 9:00 PM",
       linkedTo: "Health",
@@ -588,7 +590,7 @@ export const DEFAULT_STATE: GabayState = {
     {
       id: "r3",
       title: "Dental Checkup at Makati Clinic",
-      dateISO: ANCHOR_TODAY_ISO,
+      dateISO: TODAY_ISO,
       time: "13:00",
       displayTime: "Today · 1:00 PM",
       linkedTo: "Calendar",
@@ -662,7 +664,7 @@ export const DEFAULT_STATE: GabayState = {
     entries: [
       {
         id: "he1",
-        dateISO: ANCHOR_TODAY_ISO,
+        dateISO: TODAY_ISO,
         sleepHours: 7.7,
         waterGlasses: 6,
         exerciseMinutes: 42,
@@ -819,7 +821,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
 
   const transactions: Transaction[] = Array.isArray(raw.transactions)
     ? raw.transactions.filter(isRecord).map((tx, idx) => {
-        const dateISO = asString(tx.dateISO, ANCHOR_TODAY_ISO);
+        const dateISO = asString(tx.dateISO, TODAY_ISO);
         return {
           id: asString(tx.id, `tx_mig_${idx}`),
           date: asString(tx.date, formatDisplayDate(dateISO)),
@@ -836,6 +838,17 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
       })
     : DEFAULT_STATE.transactions;
 
+  // "Spent" means this month, so it starts over when the month does.
+  if (Array.isArray(raw.budgets)) {
+    for (const b of budgets) {
+      const name = b.name.trim().toLowerCase();
+      const total = transactions
+        .filter((tx) => isActiveMonthExpense(tx) && tx.category.trim().toLowerCase() === name)
+        .reduce((sum, tx) => sum + tx.amount, 0);
+      b.spent = Math.round(total * 100) / 100;
+    }
+  }
+
   const savingsGoals: SavingsGoal[] = Array.isArray(raw.savingsGoals)
     ? raw.savingsGoals.filter(isRecord).map((g, idx) => ({
         id: asString(g.id, `sg_mig_${idx}`),
@@ -849,7 +862,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
 
   const savingsHistory: SavingsContribution[] = Array.isArray(raw.savingsHistory)
     ? raw.savingsHistory.filter(isRecord).map((c, idx) => {
-        const dateISO = asString(c.dateISO, ANCHOR_TODAY_ISO);
+        const dateISO = asString(c.dateISO, TODAY_ISO);
         return {
           id: asString(c.id, `sc_mig_${idx}`),
           goalId: asString(c.goalId, savingsGoals[0]?.id ?? "sg1"),
@@ -895,7 +908,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
     : null;
   const bills: BillRecord[] = rawBills
     ? rawBills.filter(isRecord).map((b, idx) => {
-        const dueDateISO = asString(b.dueDateISO, ANCHOR_TODAY_ISO);
+        const dueDateISO = asString(b.dueDateISO, TODAY_ISO);
         const dayFromISO = Number(dueDateISO.split("-")[2]) || 10;
         return {
           id: asString(b.id, `bl_mig_${idx}`),
@@ -904,8 +917,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
           dueDate: asString(b.dueDate, formatDisplayDate(dueDateISO)),
           dueDateISO,
           dayOfMonth: asNumber(b.dayOfMonth, dayFromISO),
-          status:
-            b.status === "Paid" || b.status === "Overdue" ? b.status : "Due soon",
+          status: b.status === "Paid" ? "Paid" : dueDateISO < TODAY_ISO ? "Overdue" : "Due soon",
           recurring: asBoolean(b.recurring, true),
           scope: b.scope === "work" ? "work" : "personal",
         };
@@ -950,13 +962,14 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
   const tasks: TaskItem[] = Array.isArray(raw.tasks)
     ? raw.tasks.filter(isRecord).map((t, idx) => {
         if (isV2 && typeof t.status === "string") {
-          const dueDateISO = asString(t.dueDateISO, ANCHOR_TODAY_ISO);
+          const dueDateISO = asString(t.dueDateISO, TODAY_ISO);
           return {
             id: asString(t.id, `tk_mig_${idx}`),
             title: asString(t.title, "Task"),
             priority:
               t.priority === "High" || t.priority === "Low" ? t.priority : "Medium",
-            dueDate: asString(t.dueDate, "Today"),
+            // "Today" is relative, so it is worked out from the date each time.
+            dueDate: dueDateISO === TODAY_ISO ? "Today" : formatDisplayDate(dueDateISO),
             dueDateISO,
             category: asString(t.category, "Personal"),
             status:
@@ -980,7 +993,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
           title: asString(t.title, "Task"),
           priority: t.tagVariant === "danger" ? "High" : "Medium",
           dueDate: "Today",
-          dueDateISO: ANCHOR_TODAY_ISO,
+          dueDateISO: TODAY_ISO,
           category: tag,
           status: completed ? "Done" : "To do",
           scope: t.scope === "work" ? "work" : "personal",
@@ -1033,7 +1046,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
     ? raw.calendarEvents.filter(isRecord).map((ev, idx) => ({
         id: asString(ev.id, `ev_mig_${idx}`),
         title: asString(ev.title, "Event"),
-        dateISO: asString(ev.dateISO, ANCHOR_TODAY_ISO),
+        dateISO: asString(ev.dateISO, TODAY_ISO),
         time: asString(ev.time, "10:00 AM"),
         category:
           ev.category === "Work" ||
@@ -1057,7 +1070,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
     ? raw.reminders.filter(isRecord).map((r, idx) => ({
         id: asString(r.id, `r_mig_${idx}`),
         title: asString(r.title, "Reminder"),
-        dateISO: asString(r.dateISO, ANCHOR_TODAY_ISO),
+        dateISO: asString(r.dateISO, TODAY_ISO),
         time: asString(r.time, "09:00"),
         displayTime: asString(r.displayTime, "Today · 9:00 AM"),
         linkedTo:
@@ -1073,13 +1086,17 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
             ? r.notifyBy
             : "Push",
         group:
-          r.group === "Upcoming" || r.group === "Completed" ? r.group : "Today",
+          r.group === "Completed"
+            ? "Completed"
+            : asString(r.dateISO, TODAY_ISO) > TODAY_ISO
+              ? "Upcoming"
+              : "Today",
       }))
     : DEFAULT_STATE.reminders;
 
   const notes: NoteItem[] = Array.isArray(raw.notes)
     ? raw.notes.filter(isRecord).map((n, idx) => {
-        const dateISO = asString(n.dateISO, ANCHOR_TODAY_ISO);
+        const dateISO = asString(n.dateISO, TODAY_ISO);
         return {
           id: asString(n.id, `n_mig_${idx}`),
           title: asString(n.title, "Untitled note"),
@@ -1163,7 +1180,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
     entries: Array.isArray(rawHealth.entries)
       ? rawHealth.entries.filter(isRecord).map((e, idx) => ({
           id: asString(e.id, `he_mig_${idx}`),
-          dateISO: asString(e.dateISO, ANCHOR_TODAY_ISO),
+          dateISO: asString(e.dateISO, TODAY_ISO),
           sleepHours: asNumber(e.sleepHours, 7.5),
           waterGlasses: asNumber(e.waterGlasses, 6),
           exerciseMinutes: asNumber(e.exerciseMinutes, 30),
@@ -1654,7 +1671,7 @@ function isActiveMonthExpense(tx: Transaction): boolean {
     !tx.archived &&
     tx.type === "Expense" &&
     typeof tx.dateISO === "string" &&
-    tx.dateISO.startsWith("2026-12")
+    tx.dateISO.startsWith(THIS_MONTH)
   );
 }
 
@@ -1918,6 +1935,10 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const flushNow = () => {
       if (document.visibilityState === "hidden" && dirtyModules.size > 0) void flushDirty();
+      // Left open overnight: start again so "today" is right, once everything is saved.
+      else if (document.visibilityState === "visible" && localTodayISO() !== TODAY_ISO && dirtyModules.size === 0) {
+        window.location.reload();
+      }
     };
     document.addEventListener("visibilitychange", flushNow);
     window.addEventListener("pagehide", flushNow);
@@ -2383,8 +2404,8 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
             id: nextId("sc"),
             goalId,
             goalName: target.name,
-            date: formatDisplayDate(ANCHOR_TODAY_ISO),
-            dateISO: ANCHOR_TODAY_ISO,
+            date: formatDisplayDate(TODAY_ISO),
+            dateISO: TODAY_ISO,
             amount: cleanAmt,
           };
           return {
@@ -2474,7 +2495,7 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
             if (b.id !== id) return b;
             const nextStatus =
               b.status === "Paid"
-                ? b.dueDateISO < ANCHOR_TODAY_ISO
+                ? b.dueDateISO < TODAY_ISO
                   ? "Overdue"
                   : "Due soon"
                 : "Paid";
@@ -2704,7 +2725,7 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
             if (r.id !== id) return r;
             const nextGroup =
               r.group === "Completed"
-                ? r.dateISO > ANCHOR_TODAY_ISO
+                ? r.dateISO > TODAY_ISO
                   ? "Upcoming"
                   : "Today"
                 : "Completed";
@@ -2726,8 +2747,8 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
         title: "Untitled note",
         body: "",
         folder,
-        date: formatDisplayDate(ANCHOR_TODAY_ISO),
-        dateISO: ANCHOR_TODAY_ISO,
+        date: formatDisplayDate(TODAY_ISO),
+        dateISO: TODAY_ISO,
         pinned: false,
         fontStyle: "Inter",
         textSize: "15px",
@@ -2935,7 +2956,7 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
           savedToday: true,
           loggedDates: {
             ...prev.cycle.loggedDates,
-            [ANCHOR_TODAY_ISO]: [...prev.cycle.selectedTags],
+            [TODAY_ISO]: [...prev.cycle.selectedTags],
           },
         },
       }),
@@ -3150,7 +3171,7 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
         toCsvRow([
           "Budget",
           b.id,
-          ANCHOR_TODAY_ISO,
+          TODAY_ISO,
           b.name,
           b.group,
           b.scope,

@@ -9,15 +9,16 @@ import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { WorkspaceScope } from "@/lib/types";
 import {
-  ANCHOR_MONTH_INDEX,
-  ANCHOR_TODAY_ISO,
-  ANCHOR_YEAR,
+  TODAY_MONTH_INDEX,
+  TODAY_ISO,
+  TODAY_YEAR,
   addDaysISO,
   cn,
   formatCurrency,
   formatDisplayDate,
   getMonthCalendarGrid,
   parseISODateUTC,
+  formatFullDisplayDate,
 } from "@/lib/utils";
 
 const WEEKDAY_HEADERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -29,7 +30,7 @@ export default function BillsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [billName, setBillName] = useState("");
   const [billAmount, setBillAmount] = useState("");
-  const [billDueISO, setBillDueISO] = useState(ANCHOR_TODAY_ISO);
+  const [billDueISO, setBillDueISO] = useState(TODAY_ISO);
   const [billScope, setBillScope] = useState<WorkspaceScope>("personal");
   const [billRecurring, setBillRecurring] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
@@ -40,14 +41,14 @@ export default function BillsPage() {
     [bills]
   );
 
-  const weekEndISO = addDaysISO(ANCHOR_TODAY_ISO, 6);
+  const weekEndISO = addDaysISO(TODAY_ISO, 6);
   const upcomingThisWeek = useMemo(
     () =>
       bills.filter(
         (b) =>
           b.status !== "Paid" &&
           (b.status === "Overdue" ||
-            (b.dueDateISO >= ANCHOR_TODAY_ISO && b.dueDateISO <= weekEndISO))
+            (b.dueDateISO >= TODAY_ISO && b.dueDateISO <= weekEndISO))
       ),
     [bills, weekEndISO]
   );
@@ -71,18 +72,18 @@ export default function BillsPage() {
     [bills]
   );
 
-  const todayDay = parseISODateUTC(ANCHOR_TODAY_ISO)?.getUTCDate() ?? 1;
-  const daysInMonth = new Date(Date.UTC(ANCHOR_YEAR, ANCHOR_MONTH_INDEX + 1, 0)).getUTCDate();
+  const todayDay = parseISODateUTC(TODAY_ISO)?.getUTCDate() ?? 1;
+  const daysInMonth = new Date(Date.UTC(TODAY_YEAR, TODAY_MONTH_INDEX + 1, 0)).getUTCDate();
 
   const calendarGrid = useMemo(
-    () => getMonthCalendarGrid(ANCHOR_YEAR, ANCHOR_MONTH_INDEX),
+    () => getMonthCalendarGrid(TODAY_YEAR, TODAY_MONTH_INDEX),
     []
   );
 
   const openAddModal = () => {
     setBillName("");
     setBillAmount("");
-    setBillDueISO(ANCHOR_TODAY_ISO);
+    setBillDueISO(TODAY_ISO);
     setBillScope("personal");
     setBillRecurring(true);
     setFormError(null);
@@ -110,7 +111,7 @@ export default function BillsPage() {
 
     const cleanAmount = Math.round(numericAmount * 100) / 100;
     const dayOfMonth = parsedDate.getUTCDate();
-    const status = billDueISO < ANCHOR_TODAY_ISO ? "Overdue" : "Due soon";
+    const status = billDueISO < TODAY_ISO ? "Overdue" : "Due soon";
 
     addBill({
       name: trimmed,
@@ -261,7 +262,7 @@ export default function BillsPage() {
         <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch">
           {sortedBills.map((bill) => {
             const due = parseISODateUTC(bill.dueDateISO);
-            const today = parseISODateUTC(ANCHOR_TODAY_ISO);
+            const today = parseISODateUTC(TODAY_ISO);
             const diffDays =
               due && today ? Math.round((due.getTime() - today.getTime()) / 86400000) : 0;
             const paid = bill.status === "Paid";
@@ -358,7 +359,7 @@ export default function BillsPage() {
               {calendarGrid.monthLabel}
             </h2>
             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Today: Dec 10, 2026
+              Today: {formatFullDisplayDate(TODAY_ISO)}
             </span>
           </header>
 
@@ -383,7 +384,7 @@ export default function BillsPage() {
                 );
               }
 
-              const isToday = cell.dateISO === ANCHOR_TODAY_ISO;
+              const isToday = cell.dateISO === TODAY_ISO;
               const dayBills = bills.filter(
                 (b) =>
                   b.dueDateISO === cell.dateISO ||

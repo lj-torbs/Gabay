@@ -8,7 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { DateField } from "@/components/DateTimeFields";
 import { Modal } from "@/components/Modal";
 import { MODULE_LABELS } from "@/lib/navigation";
-import { ANCHOR_TODAY_ISO, cn } from "@/lib/utils";
+import { TODAY_ISO, cn } from "@/lib/utils";
 import { DEFAULT_STATE, useGabay } from "@/lib/store";
 import type {
   FontFamilySetting,
@@ -212,7 +212,7 @@ export default function SettingsPage() {
       setProfileError("Please enter a valid phone number, for example +63 912 345 6789.");
       return;
     }
-    if (clean.birthday && clean.birthday > ANCHOR_TODAY_ISO) {
+    if (clean.birthday && clean.birthday > TODAY_ISO) {
       setProfileError("Birthday can't be in the future.");
       return;
     }
@@ -845,7 +845,7 @@ export default function SettingsPage() {
                 {f.type === "date" ? (
                   <DateField
                     id={`profile-${f.field}`}
-                    max={ANCHOR_TODAY_ISO}
+                    max={TODAY_ISO}
                     value={profileDraft[f.field]}
                     onChange={(e) => setDraftField(f.field, e.target.value)}
                     className="w-full px-3 py-2 rounded-DEFAULT bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-body-sm text-light-on-surface dark:text-dark-on-surface transition-colors duration-150 ease-out"

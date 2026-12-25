@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ANCHOR_TODAY_ISO, cn, getMonthCalendarGrid, parseISODateUTC } from "@/lib/utils";
+import { TODAY_ISO, cn, getMonthCalendarGrid, parseISODateUTC } from "@/lib/utils";
 
 export interface FieldChangeEvent {
   target: { value: string };
@@ -219,7 +219,7 @@ export function DateField({
   const close = useCallback(() => setOpen(false), []);
 
   const parsed = parseISODateUTC(value);
-  const startISO = parsed ? value : ANCHOR_TODAY_ISO;
+  const startISO = parsed ? value : TODAY_ISO;
   const [view, setView] = useState(() => {
     const d = parseISODateUTC(startISO)!;
     return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
@@ -236,9 +236,9 @@ export function DateField({
 
   const openPanel = () => {
     if (disabled) return;
-    const d = parseISODateUTC(parsed ? value : ANCHOR_TODAY_ISO)!;
+    const d = parseISODateUTC(parsed ? value : TODAY_ISO)!;
     setView({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
-    setFocusISO(parsed ? value : ANCHOR_TODAY_ISO);
+    setFocusISO(parsed ? value : TODAY_ISO);
     setMode("days");
     shouldFocusDay.current = true;
     setOpen(true);
@@ -395,7 +395,7 @@ export function DateField({
                   if (!cell.dateISO || !cell.day) return <span key={`e${i}`} className="h-9" />;
                   const iso = cell.dateISO;
                   const selected = iso === value;
-                  const today = iso === ANCHOR_TODAY_ISO;
+                  const today = iso === TODAY_ISO;
                   const off = isDisabledDay(iso);
                   return (
                     <button
@@ -446,8 +446,8 @@ export function DateField({
             <button
               type="button"
               className={textButton}
-              disabled={isDisabledDay(ANCHOR_TODAY_ISO)}
-              onClick={() => pick(ANCHOR_TODAY_ISO)}
+              disabled={isDisabledDay(TODAY_ISO)}
+              onClick={() => pick(TODAY_ISO)}
             >
               Today
             </button>

@@ -7,7 +7,7 @@ import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { SavingsGoal } from "@/lib/types";
 import {
-  ANCHOR_TODAY_ISO,
+  TODAY_ISO,
   cn,
   formatCurrency,
   formatFullDisplayDate,
@@ -25,7 +25,7 @@ const GOAL_COLORS = [
 
 function monthsUntil(deadlineISO: string): number {
   const to = parseISODateUTC(deadlineISO);
-  const from = parseISODateUTC(ANCHOR_TODAY_ISO);
+  const from = parseISODateUTC(TODAY_ISO);
   if (!to || !from) return 0;
   return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
 }

@@ -7,9 +7,9 @@ import { InlineHelp } from "@/components/InlineHelp";
 import { useGabay } from "@/lib/store";
 import {
   addDaysISO,
-  ANCHOR_MONTH_INDEX,
-  ANCHOR_TODAY_ISO,
-  ANCHOR_YEAR,
+  TODAY_MONTH_INDEX,
+  TODAY_ISO,
+  TODAY_YEAR,
   cn,
   diffDaysISO,
   formatDisplayDate,
@@ -25,8 +25,8 @@ export default function CyclePage() {
   const { state, toggleCycleTag, saveCycleTodayLog, setCycleHidden } = useGabay();
   const { cycle } = state;
 
-  const [viewedYear, setViewedYear] = useState(ANCHOR_YEAR);
-  const [viewedMonthIndex, setViewedMonthIndex] = useState(ANCHOR_MONTH_INDEX);
+  const [viewedYear, setViewedYear] = useState(TODAY_YEAR);
+  const [viewedMonthIndex, setViewedMonthIndex] = useState(TODAY_MONTH_INDEX);
 
   const grid = useMemo(
     () => getMonthCalendarGrid(viewedYear, viewedMonthIndex),
@@ -37,13 +37,13 @@ export default function CyclePage() {
   const periodLen = Math.max(1, cycle.periodLengthDays);
 
   const nextPeriodISO = useMemo(() => {
-    const diff = diffDaysISO(cycle.lastPeriodStartISO, ANCHOR_TODAY_ISO);
+    const diff = diffDaysISO(cycle.lastPeriodStartISO, TODAY_ISO);
     const k = diff < 0 ? 0 : Math.floor(diff / avgLen) + 1;
     return addDaysISO(cycle.lastPeriodStartISO, Math.max(1, k) * avgLen);
   }, [cycle.lastPeriodStartISO, avgLen]);
 
-  const daysToNext = Math.max(0, diffDaysISO(ANCHOR_TODAY_ISO, nextPeriodISO));
-  const sinceLast = diffDaysISO(cycle.lastPeriodStartISO, ANCHOR_TODAY_ISO);
+  const daysToNext = Math.max(0, diffDaysISO(TODAY_ISO, nextPeriodISO));
+  const sinceLast = diffDaysISO(cycle.lastPeriodStartISO, TODAY_ISO);
   const cycleDay = sinceLast >= 0 ? (sinceLast % avgLen) + 1 : 1;
 
   const goPrevMonth = () => {
@@ -91,7 +91,7 @@ export default function CyclePage() {
 
     const loggedTags = cycle.loggedDates[dateISO] ?? [];
     const hasLog = loggedTags.length > 0;
-    const isToday = dateISO === ANCHOR_TODAY_ISO;
+    const isToday = dateISO === TODAY_ISO;
 
     let marker = "";
     if (phase === "period") marker = "P";
@@ -103,7 +103,7 @@ export default function CyclePage() {
   };
 
   const isViewingAnchorMonth =
-    viewedYear === ANCHOR_YEAR && viewedMonthIndex === ANCHOR_MONTH_INDEX;
+    viewedYear === TODAY_YEAR && viewedMonthIndex === TODAY_MONTH_INDEX;
 
   return (
     <AppShell>
@@ -192,8 +192,8 @@ export default function CyclePage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setViewedYear(ANCHOR_YEAR);
-                    setViewedMonthIndex(ANCHOR_MONTH_INDEX);
+                    setViewedYear(TODAY_YEAR);
+                    setViewedMonthIndex(TODAY_MONTH_INDEX);
                   }}
                   className="px-gutter-sm py-1 rounded-full bg-light-surface-container dark:bg-dark-surface-container font-label text-label-sm text-light-primary dark:text-dark-primary hover:opacity-90 transition-all duration-150 ease-out active:scale-[0.98]"
                 >
@@ -338,7 +338,7 @@ export default function CyclePage() {
                 Quick log for today
               </h2>
               <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {formatDisplayDate(ANCHOR_TODAY_ISO)}
+                {formatDisplayDate(TODAY_ISO)}
               </span>
             </div>
 

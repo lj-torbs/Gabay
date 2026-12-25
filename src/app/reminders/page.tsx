@@ -8,7 +8,7 @@ import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { ReminderGroup, ReminderItem } from "@/lib/types";
-import { ANCHOR_TODAY_ISO, cn, formatDisplayDate } from "@/lib/utils";
+import { TODAY_ISO, cn, formatDisplayDate } from "@/lib/utils";
 
 function formatTime24To12(time24: string): string {
   const match = /^(\d{2}):(\d{2})$/.exec(time24.trim());
@@ -25,7 +25,7 @@ export default function RemindersPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [dateISO, setDateISO] = useState(ANCHOR_TODAY_ISO);
+  const [dateISO, setDateISO] = useState(TODAY_ISO);
   const [time, setTime] = useState("09:00");
   const [linkedTo, setLinkedTo] = useState<ReminderItem["linkedTo"]>("Tasks");
   const [repeat, setRepeat] = useState("None");
@@ -64,10 +64,10 @@ export default function RemindersPage() {
     }
 
     const dayLabel =
-      dateISO === ANCHOR_TODAY_ISO ? "Today" : formatDisplayDate(dateISO);
+      dateISO === TODAY_ISO ? "Today" : formatDisplayDate(dateISO);
     const displayTime = `${dayLabel} · ${formatTime24To12(time)}`;
     const group: ReminderGroup =
-      dateISO > ANCHOR_TODAY_ISO ? "Upcoming" : "Today";
+      dateISO > TODAY_ISO ? "Upcoming" : "Today";
 
     addReminder({
       title: cleanTitle,
@@ -81,7 +81,7 @@ export default function RemindersPage() {
     });
 
     setTitle("");
-    setDateISO(ANCHOR_TODAY_ISO);
+    setDateISO(TODAY_ISO);
     setTime("09:00");
     setLinkedTo("Tasks");
     setRepeat("None");

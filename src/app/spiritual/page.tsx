@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Segmented } from "@/components/Segmented";
 import { useGabay } from "@/lib/store";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, recentMonths } from "@/lib/utils";
 
 export default function SpiritualPage() {
   const {
@@ -359,7 +359,7 @@ export default function SpiritualPage() {
             {[
               {
                 icon: "volunteer_activism",
-                label: `${spiritualConfig.givingLabel} (Dec)`,
+                label: `${spiritualConfig.givingLabel} (${recentMonths(1)[0].label})`,
                 value: formatCurrency(spiritual.givingMonthTotal, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
               },
               { icon: "schedule", label: "Fasting window", value: spiritual.fastingWindow },

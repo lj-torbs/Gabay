@@ -2,7 +2,7 @@
 
 import { signOut as authSignOut } from "next-auth/react";
 
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -42,10 +42,14 @@ export function PersistentAppShell({ children }: { children: React.ReactNode }) 
   );
 }
 
+const subscribeNever = () => () => {};
+
 /** Holds the app back until we know who is signed in and their data has loaded. */
 function SessionGate({ children }: { children: React.ReactNode }) {
   const { session } = useGabay();
   const pathname = usePathname();
+  // Pages show "today", so they render in the browser only, never at build time.
+  const inBrowser = useSyncExternalStore(subscribeNever, () => true, () => false);
 
   useEffect(() => {
     // Expired or missing session on a client-side navigation: go sign in.
@@ -59,14 +63,14 @@ function SessionGate({ children }: { children: React.ReactNode }) {
     }
   }, [session.status, pathname]);
 
-  if (session.status === "ready") return <>{children}</>;
+  if (session.status === "ready" && inBrowser) return <>{children}</>;
 
   // Pages stay mounted (empty, since no account data is loaded yet) so navigation
   // keeps working; the overlay hides them until the session is known.
   return (
     <>
       <div aria-hidden="true" inert className="invisible">
-        {children}
+        {inBrowser && children}
       </div>
       <main className="fixed inset-0 z-[300] flex items-center justify-center bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface p-gutter-xl">
         {session.status === "error" ? (

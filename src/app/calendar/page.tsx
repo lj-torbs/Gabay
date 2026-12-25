@@ -10,9 +10,9 @@ import { PageHero } from "@/components/PageHero";
 import { useGabay } from "@/lib/store";
 import type { CalendarEventCategory, WorkspaceScope } from "@/lib/types";
 import {
-  ANCHOR_MONTH_INDEX,
-  ANCHOR_TODAY_ISO,
-  ANCHOR_YEAR,
+  TODAY_MONTH_INDEX,
+  TODAY_ISO,
+  TODAY_YEAR,
   addDaysISO,
   cn,
   formatDisplayDate,
@@ -62,14 +62,14 @@ function formatTime24To12(time24: string): string {
 export default function CalendarPage() {
   const { state, addCalendarEvent, deleteCalendarEvent } = useGabay();
 
-  const [viewedYear, setViewedYear] = useState(ANCHOR_YEAR);
-  const [viewedMonthIndex, setViewedMonthIndex] = useState(ANCHOR_MONTH_INDEX);
-  const [selectedDateISO, setSelectedDateISO] = useState(ANCHOR_TODAY_ISO);
+  const [viewedYear, setViewedYear] = useState(TODAY_YEAR);
+  const [viewedMonthIndex, setViewedMonthIndex] = useState(TODAY_MONTH_INDEX);
+  const [selectedDateISO, setSelectedDateISO] = useState(TODAY_ISO);
   const [view, setView] = useState<CalView>("Month");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [dateISO, setDateISO] = useState(ANCHOR_TODAY_ISO);
+  const [dateISO, setDateISO] = useState(TODAY_ISO);
   const [time24, setTime24] = useState("10:00");
   const [category, setCategory] = useState<CalendarEventCategory>("Personal");
   const [repeat, setRepeat] = useState<"None" | "Daily" | "Weekly" | "Monthly" | "Yearly">("None");
@@ -179,9 +179,9 @@ export default function CalendarPage() {
     return map;
   }, [unifiedItems]);
 
-  const todayItems = itemsByDate.get(ANCHOR_TODAY_ISO) ?? [];
+  const todayItems = itemsByDate.get(TODAY_ISO) ?? [];
   const upcoming = [...unifiedItems]
-    .filter((i) => i.dateISO > ANCHOR_TODAY_ISO)
+    .filter((i) => i.dateISO > TODAY_ISO)
     .sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time))
     .slice(0, 3);
   const monthCount = unifiedItems.filter((i) =>
@@ -189,7 +189,7 @@ export default function CalendarPage() {
   ).length;
 
   const weekDates = useMemo(() => {
-    const parsed = parseISODateUTC(selectedDateISO) ?? parseISODateUTC(ANCHOR_TODAY_ISO)!;
+    const parsed = parseISODateUTC(selectedDateISO) ?? parseISODateUTC(TODAY_ISO)!;
     const weekday = parsed.getUTCDay();
     const startISO = addDaysISO(selectedDateISO, -weekday);
     return Array.from({ length: 7 }, (_, i) => addDaysISO(startISO, i));
@@ -215,9 +215,9 @@ export default function CalendarPage() {
   };
 
   const goToToday = () => {
-    setViewedYear(ANCHOR_YEAR);
-    setViewedMonthIndex(ANCHOR_MONTH_INDEX);
-    setSelectedDateISO(ANCHOR_TODAY_ISO);
+    setViewedYear(TODAY_YEAR);
+    setViewedMonthIndex(TODAY_MONTH_INDEX);
+    setSelectedDateISO(TODAY_ISO);
   };
 
   const openModal = () => {
@@ -310,7 +310,7 @@ export default function CalendarPage() {
 
       <PageHero
         ariaLabel="Calendar overview"
-        label={`Today · ${formatFullDisplayDate(ANCHOR_TODAY_ISO)}`}
+        label={`Today · ${formatFullDisplayDate(TODAY_ISO)}`}
         value={
           <>
             {todayItems.length}
@@ -401,7 +401,7 @@ export default function CalendarPage() {
 
                 const dayISO = cell.dateISO;
                 const dayItems = itemsByDate.get(dayISO) ?? [];
-                const isToday = dayISO === ANCHOR_TODAY_ISO;
+                const isToday = dayISO === TODAY_ISO;
                 const isSelected = dayISO === selectedDateISO;
 
                 return (
@@ -476,7 +476,7 @@ export default function CalendarPage() {
             <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
               {weekDates.map((dayISO) => {
                 const dayItems = itemsByDate.get(dayISO) ?? [];
-                const isToday = dayISO === ANCHOR_TODAY_ISO;
+                const isToday = dayISO === TODAY_ISO;
                 const isSelected = dayISO === selectedDateISO;
                 return (
                   <button

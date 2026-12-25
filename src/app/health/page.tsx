@@ -7,7 +7,7 @@ import { DateField } from "@/components/DateTimeFields";
 import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
-import { ANCHOR_TODAY_ISO, cn, formatFullDisplayDate } from "@/lib/utils";
+import { TODAY_ISO, cn, formatFullDisplayDate } from "@/lib/utils";
 
 const TREND_DAYS = [
   { day: "Mon", pct: "72%" },
@@ -34,7 +34,7 @@ export default function HealthPage() {
   const { health } = state;
 
   const [checkInOpen, setCheckInOpen] = useState(false);
-  const [dateISO, setDateISO] = useState(ANCHOR_TODAY_ISO);
+  const [dateISO, setDateISO] = useState(TODAY_ISO);
   const [sleepHours, setSleepHours] = useState(String(health.sleepHours));
   const [waterGlasses, setWaterGlasses] = useState(String(health.waterGlasses));
   const [exerciseMinutes, setExerciseMinutes] = useState(String(health.exerciseMinutes));
@@ -45,7 +45,7 @@ export default function HealthPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const openCheckInModal = () => {
-    setDateISO(ANCHOR_TODAY_ISO);
+    setDateISO(TODAY_ISO);
     setSleepHours(String(health.sleepHours));
     setWaterGlasses(String(health.waterGlasses));
     setExerciseMinutes(String(health.exerciseMinutes));

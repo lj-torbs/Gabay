@@ -18,9 +18,18 @@ const twMerge = extendTailwindMerge({
   },
 });
 
-export const ANCHOR_TODAY_ISO = "2026-12-10";
-export const ANCHOR_YEAR = 2026;
-export const ANCHOR_MONTH_INDEX = 11; // 0-indexed December
+/** Today in this device's time zone, "YYYY-MM-DD". */
+export function localTodayISO(now = new Date()): string {
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${m}-${d}`;
+}
+
+// Read once per page load; the store reloads the app when the day changes.
+export const TODAY_ISO = localTodayISO();
+export const TODAY_YEAR = Number(TODAY_ISO.slice(0, 4));
+export const TODAY_MONTH_INDEX = Number(TODAY_ISO.slice(5, 7)) - 1;
+export const THIS_MONTH = TODAY_ISO.slice(0, 7);
 
 const SHORT_MONTHS = [
   "Jan",
@@ -210,4 +219,19 @@ export function escapeXml(value: unknown): string {
  */
 export function hardNavigate(path: string): void {
   window.location.assign(path);
+}
+
+/** "Thursday, December 10, 2026" */
+export function formatLongDate(iso: string): string {
+  const d = parseISODateUTC(iso);
+  if (!d) return iso;
+  return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+/** The `count` months ending with the current one, oldest first. */
+export function recentMonths(count: number): { key: string; label: string }[] {
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(TODAY_YEAR, TODAY_MONTH_INDEX - (count - 1 - i), 1));
+    return { key: toISODateUTC(d).slice(0, 7), label: SHORT_MONTHS[d.getUTCMonth()] };
+  });
 }

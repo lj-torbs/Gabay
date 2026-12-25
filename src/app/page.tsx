@@ -10,12 +10,17 @@ import { Segmented } from "@/components/Segmented";
 import { useGabay } from "@/lib/store";
 import type { DateRange, ModuleKey, WorkspaceScope } from "@/lib/types";
 import {
-  ANCHOR_TODAY_ISO,
+  TODAY_ISO,
   addDaysISO,
   cn,
   diffDaysISO,
   formatCurrency,
   parseISODateUTC,
+  TODAY_YEAR,
+  TODAY_MONTH_INDEX,
+  THIS_MONTH,
+  formatLongDate,
+  recentMonths,
 } from "@/lib/utils";
 
 const DATE_RANGES: DateRange[] = ["Day", "Week", "Month", "Year", "Custom"];
@@ -56,13 +61,10 @@ const WIDGET_MODULE_MAP: Record<string, ModuleKey> = {
   spiritual: "spiritual",
 };
 
-const BASE_CASHFLOW_MONTHS = [
-  { label: "Jul", inVal: 4100, outVal: 2800 },
-  { label: "Aug", inVal: 4300, outVal: 3050 },
-  { label: "Sep", inVal: 4050, outVal: 2600 },
-  { label: "Oct", inVal: 4600, outVal: 3300 },
-  { label: "Nov", inVal: 4450, outVal: 2750 },
-];
+function greeting(): string {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
 
 export default function DashboardPage() {
   const {
@@ -75,8 +77,8 @@ export default function DashboardPage() {
 
   const [scope, setScope] = useState<WorkspaceScope>("personal");
   const [dateRange, setDateRange] = useState<DateRange>("Month");
-  const [customFromISO, setCustomFromISO] = useState<string>("2026-12-01");
-  const [customToISO, setCustomToISO] = useState<string>(ANCHOR_TODAY_ISO);
+  const [customFromISO, setCustomFromISO] = useState<string>(`${THIS_MONTH}-01`);
+  const [customToISO, setCustomToISO] = useState<string>(TODAY_ISO);
   const [editingWidgets, setEditingWidgets] = useState(false);
 
   const enabledModules = state.settings.enabledModules;
@@ -94,23 +96,24 @@ export default function DashboardPage() {
 
   const activeWindow = useMemo(() => {
     if (dateRange === "Day") {
-      return { from: ANCHOR_TODAY_ISO, to: ANCHOR_TODAY_ISO, prorate: 1 / 30 };
+      return { from: TODAY_ISO, to: TODAY_ISO, prorate: 1 / 30 };
     }
     if (dateRange === "Week") {
       return {
-        from: addDaysISO(ANCHOR_TODAY_ISO, -6),
-        to: addDaysISO(ANCHOR_TODAY_ISO, 6),
+        from: addDaysISO(TODAY_ISO, -6),
+        to: addDaysISO(TODAY_ISO, 6),
         prorate: 7 / 30,
       };
     }
     if (dateRange === "Year") {
-      return { from: "2026-01-01", to: "2026-12-31", prorate: 12 };
+      return { from: `${TODAY_YEAR}-01-01`, to: `${TODAY_YEAR}-12-31`, prorate: 12 };
     }
     if (dateRange === "Custom" && !customRangeError) {
       const days = Math.max(1, diffDaysISO(customFromISO, customToISO) + 1);
       return { from: customFromISO, to: customToISO, prorate: days / 30 };
     }
-    return { from: "2026-12-01", to: "2026-12-31", prorate: 1 };
+    const lastDay = new Date(Date.UTC(TODAY_YEAR, TODAY_MONTH_INDEX + 1, 0)).getUTCDate();
+    return { from: `${THIS_MONTH}-01`, to: `${THIS_MONTH}-${lastDay}`, prorate: 1 };
   }, [dateRange, customFromISO, customToISO, customRangeError]);
 
   // Scoped & date-filtered slices
@@ -175,24 +178,18 @@ export default function DashboardPage() {
   }, [scopedTransactions]);
 
   const cashflowBars = useMemo(() => {
-    const decIn = cashflowTotals.income;
-    const decOut = cashflowTotals.expense;
-    const raw = [
-      ...BASE_CASHFLOW_MONTHS.map((m) => ({
-        ...m,
-        inVal: Math.round(m.inVal * (scope === "work" ? 0.85 : 0.45)),
-        outVal: Math.round(m.outVal * (scope === "work" ? 0.35 : 0.75)),
-        active: false,
-      })),
-      { label: "Dec", inVal: decIn, outVal: decOut, active: true },
-    ];
+    const raw = recentMonths(6).map(({ key, label }, i) => {
+      const inMonth = state.transactions.filter((tx) => !tx.archived && tx.scope === scope && tx.dateISO.startsWith(key));
+      const sum = (type: "Income" | "Expense") => inMonth.filter((tx) => tx.type === type).reduce((n, tx) => n + tx.amount, 0);
+      return { label, inVal: sum("Income"), outVal: sum("Expense"), active: i === 5 };
+    });
     const maxVal = Math.max(100, ...raw.flatMap((r) => [r.inVal, r.outVal]));
     return raw.map((r) => ({
       ...r,
-      inPct: `${Math.max(8, Math.round((r.inVal / maxVal) * 100))}%`,
-      outPct: `${Math.max(8, Math.round((r.outVal / maxVal) * 100))}%`,
+      inPct: `${r.inVal ? Math.max(8, Math.round((r.inVal / maxVal) * 100)) : 0}%`,
+      outPct: `${r.outVal ? Math.max(8, Math.round((r.outVal / maxVal) * 100)) : 0}%`,
     }));
-  }, [cashflowTotals, scope]);
+  }, [state.transactions, scope]);
 
   const scopedBills = useMemo(
     () =>
@@ -276,7 +273,7 @@ export default function DashboardPage() {
                     {dateRange} budget
                   </h2>
                   <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant capitalize">
-                    {scope} · Dec 2026
+                    {scope} · {recentMonths(1)[0].label} {TODAY_YEAR}
                   </p>
                 </div>
               </div>
@@ -991,10 +988,10 @@ export default function DashboardPage() {
           <GabayMascot mood="idle" size="md" interactive />
           <div className="flex flex-col gap-gutter-xs">
             <h1 className="font-display text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
-              Good afternoon, {firstName}
+              {greeting()}, {firstName}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Thursday, December 10, 2026
+              {formatLongDate(TODAY_ISO)}
             </p>
           </div>
         </div>

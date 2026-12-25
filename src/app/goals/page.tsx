@@ -8,7 +8,7 @@ import { Select } from "@/components/Select";
 import { Modal } from "@/components/Modal";
 import { useGabay } from "@/lib/store";
 import type { GoalItem, GoalCategory, GoalTimeframe, WorkspaceScope } from "@/lib/types";
-import { ANCHOR_TODAY_ISO, cn, formatFullDisplayDate } from "@/lib/utils";
+import { TODAY_ISO, cn, formatFullDisplayDate, TODAY_YEAR } from "@/lib/utils";
 
 const CATEGORY_STYLE: Record<GoalCategory, { color: string; icon: string }> = {
   Work: { color: "var(--color-module-tasks)", icon: "work" },
@@ -33,7 +33,7 @@ export default function GoalsPage() {
   const [newTimeframe, setNewTimeframe] = useState<GoalTimeframe>("Monthly");
   const [newCategory, setNewCategory] = useState<GoalCategory>("Personal");
   const [newScope, setNewScope] = useState<WorkspaceScope>("personal");
-  const [newDeadlineISO, setNewDeadlineISO] = useState("2026-12-31");
+  const [newDeadlineISO, setNewDeadlineISO] = useState(`${TODAY_YEAR}-12-31`);
   const [newFirstMilestone, setNewFirstMilestone] = useState("");
   const [formError, setFormError] = useState("");
 
@@ -94,7 +94,7 @@ export default function GoalsPage() {
     setNewTimeframe("Monthly");
     setNewCategory("Personal");
     setNewScope("personal");
-    setNewDeadlineISO("2026-12-31");
+    setNewDeadlineISO(`${TODAY_YEAR}-12-31`);
     setNewFirstMilestone("");
     setFormError("");
     setModalOpen(false);
@@ -392,7 +392,7 @@ export default function GoalsPage() {
               <DateField
                 id="goal-deadline"
                 
-                min={ANCHOR_TODAY_ISO}
+                min={TODAY_ISO}
                 value={newDeadlineISO}
                 onChange={(e) => {
                   setNewDeadlineISO(e.target.value);
