@@ -25,6 +25,8 @@ import {
   type DataModule,
   type SessionUser,
 } from "./server-sync";
+import { DEFAULT_DESIGN } from "./letter-design";
+import { deletePhoto } from "./photos";
 import type {
   AppNotification,
   AuthState,
@@ -39,6 +41,8 @@ import type {
   LoanItem,
   ModuleKey,
   NoteItem,
+  LetterItem,
+  LetterDesign,
   PlannerState,
   PlannerTab,
   ReminderItem,
@@ -593,6 +597,7 @@ export const DEFAULT_STATE: GabayState = {
       group: "Completed",
     },
   ],
+  letters: [],
   notes: [
     {
       id: "n1",
@@ -1099,6 +1104,22 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
       })
     : DEFAULT_STATE.notes;
 
+  const letters: LetterItem[] = Array.isArray(raw.letters)
+    ? raw.letters.filter(isRecord).map((l, idx) => ({
+        id: asString(l.id, `lt_mig_${idx}`),
+        month: asString(l.month, ""),
+        to: asString(l.to, ""),
+        title: asString(l.title, ""),
+        body: asString(l.body, ""),
+        signoff: asString(l.signoff, ""),
+        given: asBoolean(l.given, false),
+        design: { ...DEFAULT_DESIGN, ...(isRecord(l.design) ? (l.design as Partial<LetterDesign>) : {}) },
+        photos: Array.isArray(l.photos)
+          ? l.photos.filter(isRecord).map((p) => ({ id: asString(p.id, ""), caption: asString(p.caption, "") })).filter((p) => p.id)
+          : [],
+      }))
+    : [];
+
   const rawHealth = isRecord(raw.health) ? raw.health : {};
   const v1Water = typeof raw.waterGlasses === "number" ? raw.waterGlasses : undefined;
   const health: HealthState = {
@@ -1373,6 +1394,7 @@ export function normalizeAndMigrateState(raw: unknown): GabayState {
     calendarEvents,
     reminders,
     notes,
+    letters,
     health,
     cycle,
     spiritual,
@@ -1402,6 +1424,7 @@ export function createEmptyState(name: string, email: string): GabayState {
     calendarEvents: [],
     reminders: [],
     notes: [],
+    letters: [],
     planner: { ...d.planner, priorities: [], habits: [], mood: "", dailyNotes: "" },
     health: {
       ...d.health,
@@ -1731,6 +1754,12 @@ export interface GabayContextValue {
   toggleNoteChecklist: (noteId: string, itemId: string) => void;
   addNoteChecklistItem: (noteId: string, text: string) => void;
   deleteNoteChecklistItem: (noteId: string, itemId: string) => void;
+
+  // Letters
+  createLetter: (month: string) => string;
+  updateLetter: (id: string, patch: Partial<LetterItem>) => void;
+  addLetterPhoto: (id: string, photo: LetterItem["photos"][number]) => void;
+  deleteLetter: (id: string) => void;
 
   // Health
   incrementWater: () => void;
@@ -2991,6 +3020,62 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
     [commit]
   );
 
+  // Letters
+  const createLetter = useCallback(
+    (month: string) => {
+      const id = nextId("lt");
+      commit((prev) => ({
+        ...prev,
+        // Carry the recipient's name over so it only has to be typed once.
+        letters: [
+          {
+            id,
+            month,
+            to: prev.letters[0]?.to ?? "",
+            title: "",
+            body: "",
+            signoff: prev.letters[0]?.signoff ?? "",
+            // Start from the last design so a favorite look carries over.
+            design: prev.letters[0] ? { ...prev.letters[0].design } : DEFAULT_DESIGN,
+            photos: [],
+            given: false,
+          },
+          ...prev.letters,
+        ],
+      }));
+      return id;
+    },
+    [commit]
+  );
+
+  const updateLetter = useCallback(
+    (id: string, patch: Partial<LetterItem>) => {
+      commit((prev) => ({
+        ...prev,
+        letters: prev.letters.map((l) => (l.id === id ? { ...l, ...patch } : l)),
+      }));
+    },
+    [commit]
+  );
+
+  // Appends against the latest state: several uploads finish one after another.
+  const addLetterPhoto = useCallback(
+    (id: string, photo: LetterItem["photos"][number]) => {
+      commit((prev) => ({
+        ...prev,
+        letters: prev.letters.map((l) => (l.id === id ? { ...l, photos: [...l.photos, photo] } : l)),
+      }));
+    },
+    [commit]
+  );
+
+  const deleteLetter = useCallback(
+    (id: string) => {
+      commit((prev) => ({ ...prev, letters: prev.letters.filter((l) => l.id !== id) }), "Letter deleted.");
+    },
+    [commit]
+  );
+
   const updateSpiritualConfig = useCallback(
     (patch: Partial<SpiritualCustomization>) => {
       commit(
@@ -3197,6 +3282,7 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
 
   const resetWorkspace = useCallback(() => {
     setDismissedNotificationIds([]);
+    deletePhoto();
     commit(
       (prev) => ({
         ...createEmptyState(prev.auth.userName, prev.auth.userEmail),
@@ -3260,6 +3346,10 @@ export function GabayProvider({ children }: { children: React.ReactNode }) {
     toggleNoteChecklist,
     addNoteChecklistItem,
     deleteNoteChecklistItem,
+    createLetter,
+    updateLetter,
+    addLetterPhoto,
+    deleteLetter,
     incrementWater,
     logHealthEntry,
     toggleMedication,

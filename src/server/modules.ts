@@ -120,6 +120,19 @@ const notes = arr(
   10000
 );
 
+const letters = arr(
+  z.object({
+    id, month: str(7), to: str(120), title: str(300), body: str(100000), signoff: str(200), given: z.boolean(),
+    design: z.object({
+      theme: str(20), paper: str(7), ink: str(7), font: str(20), align: z.enum(["left", "center"]),
+      pattern: z.enum(["none", "hearts", "dots", "lines", "grid"]), frame: z.enum(["polaroid", "rounded", "plain"]),
+      stickers: arr(str(16), 8),
+    }),
+    photos: arr(z.object({ id, caption: str(200) }), 24),
+  }),
+  2000
+);
+
 const health = z.object({
   waterGlasses: num, waterGoal: num, sleepHours: num, sleepGoalHours: num,
   exerciseMinutes: num, exerciseSummary: str(300), weightKg: num, weightDeltaLabel: str(120),
@@ -184,7 +197,7 @@ const ui = z.object({
 
 export const MODULE_SCHEMAS = {
   budgets, transactions, savingsGoals, savingsHistory, loans, bills, goals, tasks,
-  schedule, planner, calendarEvents, reminders, notes, health, cycle, spiritual,
+  schedule, planner, calendarEvents, reminders, notes, letters, health, cycle, spiritual,
   spiritualConfig, settings, ui,
 } as const;
 

@@ -106,3 +106,18 @@ export const backupCodes = pgTable(
   },
   (t) => [index("backup_codes_user_idx").on(t.userId)]
 );
+
+/** Photos attached to letters. Kept apart from user_data so the documents stay small. */
+export const letterPhotos = pgTable(
+  "letter_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** AES-256-GCM ciphertext of the JPEG (base64). */
+    payload: text("payload").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("letter_photos_user_idx").on(t.userId)]
+);

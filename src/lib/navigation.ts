@@ -125,6 +125,12 @@ export const NAV_GROUPS: NavGroup[] = [
         iconColorClass: "text-module-notes",
         moduleKey: "tasks",
       },
+      {
+        label: "Letters",
+        href: "/letters",
+        icon: "mail",
+        iconColorClass: "text-module-notes",
+      },
     ],
   },
   {

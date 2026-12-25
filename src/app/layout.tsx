@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
+import { Caveat, Dancing_Script, Inter, Plus_Jakarta_Sans, Spline_Sans_Mono } from "next/font/google";
 import "material-symbols/outlined.css";
 import "./globals.css";
 import { GabayProvider } from "@/lib/store";
 import { PersistentAppShell } from "@/components/AppShell";
+
+// Lettering for the Letters page; only fetched when a letter uses it.
+const letterScript = Dancing_Script({ subsets: ["latin"], variable: "--font-letter-script", preload: false });
+const letterHand = Caveat({ subsets: ["latin"], variable: "--font-letter-hand", preload: false });
 
 const inter = Inter({
   variable: "--font-inter",
@@ -63,7 +67,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jakarta.variable} ${splineMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jakarta.variable} ${splineMono.variable} ${letterScript.variable} ${letterHand.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

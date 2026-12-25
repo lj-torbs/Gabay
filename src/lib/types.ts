@@ -197,6 +197,33 @@ export interface NoteItem {
   checklist: { id: string; text: string; done: boolean }[];
 }
 
+/** How a letter looks. Empty `paper` / `ink` mean "use the theme's color". */
+export interface LetterDesign {
+  theme: string;
+  paper: string;
+  ink: string;
+  font: string;
+  align: "left" | "center";
+  pattern: "none" | "hearts" | "dots" | "lines" | "grid";
+  frame: "polaroid" | "rounded" | "plain";
+  stickers: string[];
+}
+
+/** A monthly letter. `month` is the month it's written for, "YYYY-MM". */
+export interface LetterItem {
+  id: string;
+  month: string;
+  to: string;
+  title: string;
+  body: string;
+  signoff: string;
+  design: LetterDesign;
+  /** Ids of photos stored by /api/letters/photos. */
+  photos: { id: string; caption: string }[];
+  /** Set once the letter has been handed over. */
+  given: boolean;
+}
+
 export interface MedicationItem {
   id: string;
   name: string;
@@ -347,6 +374,7 @@ export interface GabayState {
   calendarEvents: CalendarEvent[];
   reminders: ReminderItem[];
   notes: NoteItem[];
+  letters: LetterItem[];
   health: HealthState;
   cycle: CycleState;
   spiritual: SpiritualState;

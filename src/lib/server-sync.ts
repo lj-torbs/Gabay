@@ -3,7 +3,7 @@ import type { GabayState } from "./types";
 /** Every state slice that is stored per user on the server. `ui` bundles three small keys. */
 export const DATA_MODULES = [
   "budgets", "transactions", "savingsGoals", "savingsHistory", "loans", "bills", "goals",
-  "tasks", "schedule", "planner", "calendarEvents", "reminders", "notes", "health", "cycle",
+  "tasks", "schedule", "planner", "calendarEvents", "reminders", "notes", "letters", "health", "cycle",
   "spiritual", "spiritualConfig", "settings", "ui",
 ] as const;
 export type DataModule = (typeof DATA_MODULES)[number];
